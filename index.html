@@ -485,10 +485,7 @@
         <section id="view-rules" class="view-section hidden space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-lg font-bold text-xfText">Правила проекта и подачи анкеты</h2>
-                <div class="flex gap-2">
-                    <button onclick="switchRulesTab('server')" id="rules-tab-server" class="subtab-btn active">Правила сервера</button>
-                    <button onclick="switchRulesTab('site')" id="rules-tab-site" class="subtab-btn">Правила сайта / анкеты</button>
-                </div>
+                <div id="rules-tabs" class="flex flex-wrap gap-2"></div>
             </div>
             <div class="xf-card overflow-x-auto">
                 <table class="xf-table">
@@ -1166,19 +1163,33 @@
 
         window.switchRulesTab = (tab) => {
             state.rulesTab = tab;
-            document.getElementById('rules-tab-server').classList.toggle('active', tab === 'server');
-            document.getElementById('rules-tab-site').classList.toggle('active', tab === 'site');
             renderRules();
         };
 
         function renderRules() {
+            const rulesObj = state.config.rules || {};
             const titles = state.config.ruleTitles || DEFAULT_DATA.ruleTitles;
-            const tServer = document.getElementById('rules-tab-server');
-            const tSite = document.getElementById('rules-tab-site');
-            if (tServer) tServer.textContent = titles.server || 'Правила сервера';
-            if (tSite) tSite.textContent = titles.site || 'Правила сайта / анкеты';
+            const keys = Object.keys(rulesObj);
 
-            const rows = state.config.rules?.[state.rulesTab] || [];
+            const tabsEl = document.getElementById('rules-tabs');
+            if (!keys.length) {
+                if (tabsEl) tabsEl.innerHTML = '';
+                document.getElementById('rules-table-body').innerHTML =
+                    `<tr><td colspan="3" class="text-center text-xfMuted py-6">Разделов правил пока нет.</td></tr>`;
+                return;
+            }
+
+            if (!rulesObj[state.rulesTab]) state.rulesTab = keys[0];
+
+            if (tabsEl) {
+                tabsEl.innerHTML = keys.map(cat => {
+                    const label = titles[cat] || (cat === 'server' ? 'Правила сервера' : cat === 'site' ? 'Правила сайта / анкеты' : cat);
+                    const active = state.rulesTab === cat ? 'active' : '';
+                    return `<button onclick="switchRulesTab('${cat}')" class="subtab-btn ${active}">${escapeHtml(label)}</button>`;
+                }).join('');
+            }
+
+            const rows = rulesObj[state.rulesTab] || [];
             document.getElementById('rules-table-body').innerHTML = rows.length
                 ? rows.map(r => `
                     <tr>
@@ -1187,7 +1198,7 @@
                         <td class="text-xfMuted text-xs">${escapeHtml(r.punishment || '—')}</td>
                     </tr>
                 `).join('')
-                : `<tr><td colspan="3" class="text-center text-xfMuted py-6">Правил в этой категории пока нет.</td></tr>`;
+                : `<tr><td colspan="3" class="text-center text-xfMuted py-6">Правил в этом разделе пока нет.</td></tr>`;
         }
 
         function renderRoster() {
@@ -1644,38 +1655,48 @@
                 `;
             }
 
-            // 3. ПРАВИЛА (построчно + редактирование заголовков разделов)
+            // 3. ПРАВИЛА (разделы + пункты построчно)
             else if (t === 'rules') {
-                const titles = state.config.ruleTitles || DEFAULT_DATA.ruleTitles;
-                c.innerHTML = ['server', 'site'].map(cat => {
-                    const list = state.config.rules[cat] || [];
-                    const title = titles[cat] || (cat === 'server' ? 'Правила сервера' : 'Правила сайта / анкеты');
-                    return `
-                        <div class="mb-6 last:mb-0 border border-xfBorder rounded p-4 bg-[#1b1e24] space-y-2.5">
-                            <div class="flex flex-wrap items-center gap-2 border-b border-xfBorder pb-2.5">
-                                <input type="text" id="rl-title-${cat}" value="${escapeHtml(title)}" class="xf-input font-bold py-1.5 flex-1 min-w-[200px]" placeholder="Название раздела">
-                                <button onclick="saveRuleTitle('${cat}')" class="xf-btn xf-btn-primary text-xs shrink-0">Сохранить заголовок</button>
-                            </div>
-                            ${list.map((r, i) => `
-                                <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-                                    <input type="text" id="rl-code-${cat}-${i}" value="${escapeHtml(r.code)}" class="xf-input md:col-span-1 py-1.5" placeholder="№">
-                                    <input type="text" id="rl-text-${cat}-${i}" value="${escapeHtml(r.text)}" class="xf-input md:col-span-6 py-1.5" placeholder="Текст правила">
-                                    <input type="text" id="rl-pun-${cat}-${i}" value="${escapeHtml(r.punishment || '')}" class="xf-input md:col-span-3 py-1.5" placeholder="Наказание">
-                                    <div class="md:col-span-2 flex gap-1 justify-end">
-                                        <button onclick="saveRule('${cat}', ${i})" class="xf-btn xf-btn-primary text-xs px-2.5">Сохр.</button>
-                                        <button onclick="deleteRule('${cat}', ${i})" class="xf-btn xf-btn-danger text-xs px-2">Уд.</button>
-                                    </div>
+                if (!state.config.rules) state.config.rules = {};
+                if (!state.config.ruleTitles) state.config.ruleTitles = { ...DEFAULT_DATA.ruleTitles };
+                const keys = Object.keys(state.config.rules);
+
+                c.innerHTML = `
+                    <div class="mb-5 p-3 rounded bg-[#17191d] border border-xfBorder flex flex-wrap items-center gap-2">
+                        <input type="text" id="rl-new-cat-title" class="xf-input py-1.5 flex-1 min-w-[220px]" placeholder="Название нового раздела правил (например: Правила чата)">
+                        <button onclick="addRuleCategory()" class="xf-btn xf-btn-amber text-xs shrink-0">+ Добавить раздел</button>
+                    </div>
+                    ${keys.length ? keys.map(cat => {
+                        const list = state.config.rules[cat] || [];
+                        const title = state.config.ruleTitles[cat] || (cat === 'server' ? 'Правила сервера' : cat === 'site' ? 'Правила сайта / анкеты' : cat);
+                        return `
+                            <div class="mb-6 last:mb-0 border border-xfBorder rounded p-4 bg-[#1b1e24] space-y-2.5">
+                                <div class="flex flex-wrap items-center gap-2 border-b border-xfBorder pb-2.5">
+                                    <input type="text" id="rl-title-${cat}" value="${escapeHtml(title)}" class="xf-input font-bold py-1.5 flex-1 min-w-[200px]" placeholder="Название раздела">
+                                    <button onclick="saveRuleTitle('${cat}')" class="xf-btn xf-btn-primary text-xs shrink-0">Сохранить заголовок</button>
+                                    <button onclick="deleteRuleCategory('${cat}')" class="xf-btn xf-btn-danger text-xs shrink-0">Удалить раздел</button>
                                 </div>
-                            `).join('')}
-                            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center pt-2 border-t border-xfBorder">
-                                <input type="text" id="rl-new-code-${cat}" class="xf-input md:col-span-1 py-1.5" placeholder="№">
-                                <input type="text" id="rl-new-text-${cat}" class="xf-input md:col-span-6 py-1.5" placeholder="Текст нового правила...">
-                                <input type="text" id="rl-new-pun-${cat}" class="xf-input md:col-span-3 py-1.5" placeholder="Наказание / прим.">
-                                <button onclick="addRule('${cat}')" class="xf-btn xf-btn-amber text-xs md:col-span-2">+ Добавить</button>
+                                ${list.map((r, i) => `
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                        <input type="text" id="rl-code-${cat}-${i}" value="${escapeHtml(r.code)}" class="xf-input md:col-span-1 py-1.5" placeholder="№">
+                                        <input type="text" id="rl-text-${cat}-${i}" value="${escapeHtml(r.text)}" class="xf-input md:col-span-6 py-1.5" placeholder="Текст правила">
+                                        <input type="text" id="rl-pun-${cat}-${i}" value="${escapeHtml(r.punishment || '')}" class="xf-input md:col-span-3 py-1.5" placeholder="Наказание">
+                                        <div class="md:col-span-2 flex gap-1 justify-end">
+                                            <button onclick="saveRule('${cat}', ${i})" class="xf-btn xf-btn-primary text-xs px-2.5">Сохр.</button>
+                                            <button onclick="deleteRule('${cat}', ${i})" class="xf-btn xf-btn-danger text-xs px-2">Уд.</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center pt-2 border-t border-xfBorder">
+                                    <input type="text" id="rl-new-code-${cat}" class="xf-input md:col-span-1 py-1.5" placeholder="№">
+                                    <input type="text" id="rl-new-text-${cat}" class="xf-input md:col-span-6 py-1.5" placeholder="Текст нового правила...">
+                                    <input type="text" id="rl-new-pun-${cat}" class="xf-input md:col-span-3 py-1.5" placeholder="Наказание / прим.">
+                                    <button onclick="addRule('${cat}')" class="xf-btn xf-btn-amber text-xs md:col-span-2">+ Добавить</button>
+                                </div>
                             </div>
-                        </div>
-                    `;
-                }).join('');
+                        `;
+                    }).join('') : '<div class="text-center text-sm text-xfMuted py-6">Разделов правил нет — добавьте первый выше.</div>'}
+                `;
             }
 
             // 4. СОСТАВ ПРОЕКТА (построчно)
@@ -1785,6 +1806,41 @@
         };
 
         // Действия CMS: Правила
+        window.addRuleCategory = async () => {
+            const inp = document.getElementById('rl-new-cat-title');
+            const title = inp.value.trim();
+            if (!title) return toast('Введите название раздела', 'error');
+
+            const key = 'cat_' + Date.now();
+            if (!state.config.rules) state.config.rules = {};
+            if (!state.config.ruleTitles) state.config.ruleTitles = { ...DEFAULT_DATA.ruleTitles };
+
+            state.config.rules[key] = [];
+            state.config.ruleTitles[key] = title;
+            state.rulesTab = key;
+
+            await persistConfig();
+            renderRules();
+            renderManage();
+            toast('Раздел правил добавлен', 'success');
+        };
+
+        window.deleteRuleCategory = async (cat) => {
+            const title = state.config.ruleTitles?.[cat] || cat;
+            if (!confirm(`Удалить раздел «${title}» вместе со всеми правилами внутри?`)) return;
+
+            delete state.config.rules[cat];
+            if (state.config.ruleTitles) delete state.config.ruleTitles[cat];
+
+            const rest = Object.keys(state.config.rules || {});
+            state.rulesTab = rest[0] || '';
+
+            await persistConfig();
+            renderRules();
+            renderManage();
+            toast('Раздел удалён', 'info');
+        };
+        
         window.saveRuleTitle = async (cat) => {
             const val = document.getElementById(`rl-title-${cat}`).value.trim();
             if (!val) return toast('Название раздела не может быть пустым', 'error');
