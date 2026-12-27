@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MasedWorld — Форум заявок на Хелпера</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        xfBg: '#17191d',
+                        xfPanel: '#202329',
+                        xfHead: '#272b33',
+                        xfHover: '#2a2f38',
+                        xfBorder: '#323741',
+                        xfText: '#e2e5ea',
+                        xfMuted: '#949ba6',
+                        xfBlue: '#4d88c4',
+                        xfBlueHover: '#3d74ad',
+                        xfAmber: '#d48938',
+                        xfAmberHover: '#bc752a',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #17191d;
+            color: #e2e5ea;
+            font-family: 'Inter', system-ui, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .xf-card {
+            background-color: #202329;
+            border: 1px solid #323741;
+            border-radius: 4px;
+        }
+        .xf-card-header {
+            background-color: #272b33;
+            border-bottom: 1px solid #323741;
+            padding: 10px 14px;
+            font-weight: 600;
+            color: #e2e5ea;
+        }
+        .xf-input, .xf-select, .xf-textarea {
+            background-color: #17191d;
+            border: 1px solid #323741;
+            border-radius: 3px;
+            color: #e2e5ea;
+            padding: 7px 10px;
+            font-size: 13px;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .xf-input:focus, .xf-select:focus, .xf-textarea:focus {
+            border-color: #4d88c4;
+        }
+        .xf-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 3px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid #323741;
+            background-color: #272b33;
+            color: #e2e5ea;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .xf-btn:hover { background-color: #303540; border-color: #444b59; }
+        .xf-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .xf-btn-primary {
+            background-color: #4d88c4;
+            border-color: #4d88c4;
+            color: #ffffff;
+        }
+        .xf-btn-primary:hover { background-color: #3d74ad; border-color: #3d74ad; }
+        .xf-btn-amber {
+            background-color: #d48938;
+            border-color: #d48938;
+            color: #111317;
+            font-weight: 600;
+        }
+        .xf-btn-amber:hover { background-color: #bc752a; border-color: #bc752a; }
+        .xf-btn-danger {
+            background-color: #3a2326;
+            border-color: #6b3339;
+            color: #e88b92;
+        }
+        .xf-btn-danger:hover { background-color: #4c2a2e; }
+        .xf-btn-success {
+            background-color: #1f3327;
+            border-color: #346346;
+            color: #82d4a0;
+        }
+        .xf-btn-success:hover { background-color: #274232; }
+        .xf-table { width: 100%; border-collapse: collapse; }
+        .xf-table th {
+            background-color: #272b33;
+            color: #949ba6;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            text-align: left;
+            padding: 9px 12px;
+            border-bottom: 1px solid #323741;
+        }
+        .xf-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #2a2f38;
+            vertical-align: top;
+        }
+        .xf-table tr:last-child td { border-bottom: none; }
+        .xf-table tbody tr:hover { background-color: #252931; }
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+        .badge-open { background: #1f3327; color: #7ed19b; border: 1px solid #346346; }
+        .badge-closed { background: #3a2326; color: #e88b92; border: 1px solid #6b3339; }
+        .badge-pending { background: #382d1c; color: #e3b366; border: 1px solid #6b522c; }
+        .badge-blue { background: #1e2d3d; color: #7fb2e6; border: 1px solid #355475; }
+        .badge-gray { background: #272b33; color: #b5bcc7; border: 1px solid #3d4350; }
+        .nav-link {
+            padding: 12px 14px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #b5bcc7;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color 0.15s, border-color 0.15s;
+        }
+        .nav-link:hover { color: #e2e5ea; }
+        .nav-link.active { color: #ffffff; border-bottom-color: #4d88c4; }
+        .subtab-btn {
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #949ba6;
+            border: 1px solid #323741;
+            background: #17191d;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .subtab-btn.active {
+            background: #4d88c4;
+            border-color: #4d88c4;
+            color: #fff;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #17191d; }
+        ::-webkit-scrollbar-thumb { background: #323741; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Уведомления (Toast) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Просмотр скриншота (Lightbox) -->
+    <div id="lightbox-modal" class="fixed inset-0 z-[95] hidden bg-black/85 flex items-center justify-center p-4" onclick="closeLightbox()">
+        <div class="relative max-w-4xl max-h-[90vh]" onclick="event.stopPropagation()">
+            <button onclick="closeLightbox()" class="xf-btn absolute -top-10 right-0 text-xs">Закрыть [Esc]</button>
+            <img id="lightbox-img" src="" alt="Скриншот" class="max-w-full max-h-[85vh] border border-xfBorder rounded">
+        </div>
+    </div>
+
+    <!-- Модальное окно входа / регистрации -->
+    <div id="auth-modal" class="fixed inset-0 z-[80] hidden bg-black/75 flex items-center justify-center p-4" onclick="closeAuthModal()">
+        <div class="xf-card w-full max-w-md" onclick="event.stopPropagation()">
+            <div class="xf-card-header flex items-center justify-between">
+                <span id="auth-modal-title">Вход на форум MasedWorld</span>
+                <button onclick="closeAuthModal()" class="text-xfMuted hover:text-xfText text-lg leading-none px-1">&times;</button>
+            </div>
+            <div class="p-4">
+                <div class="flex gap-2 mb-4">
+                    <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')" class="subtab-btn active flex-1">Вход</button>
+                    <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')" class="subtab-btn flex-1">Регистрация игрока</button>
+                </div>
+
+                <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+                    <div id="auth-nick-group" class="hidden">
+                        <label class="block text-xs text-xfMuted mb-1">Игровой никнейм</label>
+                        <input type="text" id="auth-nick" class="xf-input" placeholder="Например: Steve_Pro">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-xfMuted mb-1">Email</label>
+                        <input type="email" id="auth-email" required class="xf-input" placeholder="name@example.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-xfMuted mb-1">Пароль</label>
+                        <input type="password" id="auth-password" required minlength="6" class="xf-input" placeholder="Минимум 6 символов">
+                    </div>
+                    <p id="auth-error" class="hidden text-xs text-red-400 bg-[#3a2326] border border-[#6b3339] rounded px-3 py-2"></p>
+                    <p id="auth-info" class="hidden text-xs text-[#7ed19b] bg-[#1f3327] border border-[#346346] rounded px-3 py-2"></p>
+                    <button type="submit" id="auth-submit-btn" class="xf-btn xf-btn-primary w-full py-2">Войти</button>
+                </form>
+
+                <div id="auth-verify-box" class="hidden mt-3 p-3 rounded bg-[#382d1c] border border-[#6b522c] text-xs text-[#e3b366]">
+                    <div class="mb-2">Ваша почта ещё не подтверждена. Проверьте входящие (и папку «Спам»).</div>
+                    <button type="button" onclick="resendVerificationEmail()" class="xf-btn xf-btn-amber w-full text-xs">Отправить письмо повторно</button>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-xfBorder text-[11px] text-xfMuted leading-relaxed">
+                    Обычные игроки регистрируются с подтверждением почты. Аккаунты персонала (Хелпер, Ст. Хелпер, Гл. Хелпер, Админ) создаются администратором заранее — используйте «Вход».
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Индикатор режима работы (Fallback / Firebase) -->
+    <div id="mode-banner" class="hidden bg-[#382d1c] border-b border-[#6b522c] text-[#e3b366] text-xs px-4 py-1.5 text-center">
+        Режим предпросмотра (локальная база данных). Для реальной синхронизации между устройствами подключите конфигурацию Firebase.
+    </div>
+
+    <!-- Шапка сайта -->
+    <header class="bg-xfPanel border-b border-xfBorder sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center justify-between h-14 gap-4">
+                <a href="#" onclick="navigate('home'); return false;" class="flex items-center gap-2.5 shrink-0">
+                    <div class="w-8 h-8 rounded bg-xfHead border border-xfBorder flex items-center justify-center font-bold text-xfAmber text-sm">MW</div>
+                    <div class="leading-tight">
+                        <div class="font-bold text-base text-xfText tracking-tight">MasedWorld</div>
+                        <div class="text-[11px] text-xfMuted">Форум набора в персонал</div>
+                    </div>
+                </a>
+
+                <div class="flex items-center gap-2">
+                    <div id="header-guest" class="flex items-center gap-2">
+                        <button onclick="openAuthModal('login')" class="xf-btn">Вход</button>
+                        <button onclick="openAuthModal('register')" class="xf-btn xf-btn-primary hidden sm:inline-flex">Регистрация</button>
+                    </div>
+                    <div id="header-user" class="hidden flex items-center gap-2">
+                        <div class="text-right leading-tight hidden sm:block mr-1">
+                            <div id="header-nick" class="text-xs font-semibold text-xfText">User</div>
+                            <div id="header-role" class="text-[11px] text-xfMuted">Игрок</div>
+                        </div>
+                        <button onclick="handleLogout()" class="xf-btn text-xs">Выйти</button>
+                    </div>
+                    <button onclick="toggleMobileNav()" class="xf-btn lg:hidden text-xs px-2.5">Меню</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Полоса вкладок (XenForo style) -->
+        <div class="bg-[#1b1e24] border-t border-xfBorder">
+            <div class="max-w-7xl mx-auto px-4">
+                <nav id="main-nav" class="hidden lg:flex items-center gap-1 overflow-x-auto">
+                    <button onclick="navigate('home')" data-nav="home" class="nav-link active">Главная / Набор</button>
+                    <button onclick="navigate('rules')" data-nav="rules" class="nav-link">Правила</button>
+                    <button onclick="navigate('apply')" data-nav="apply" class="nav-link">Подать анкету</button>
+                    <button onclick="navigate('roster')" data-nav="roster" class="nav-link">Персонал проекта</button>
+                    <button onclick="navigate('my-apps')" data-nav="my-apps" class="nav-link">Мои анкеты</button>
+                    <button id="nav-staff" onclick="navigate('staff')" data-nav="staff" class="nav-link hidden text-xfAmber">
+                        Панель хелперов <span id="nav-pending-count" class="ml-1 badge badge-pending hidden">0</span>
+                    </button>
+                    <button id="nav-manage" onclick="navigate('manage')" data-nav="manage" class="nav-link hidden text-[#7fb2e6]">Управление</button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Мобильное меню -->
+        <div id="mobile-nav" class="hidden lg:hidden bg-[#1b1e24] border-t border-xfBorder px-4 py-2 space-y-1">
+            <button onclick="navigate('home'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Главная / Набор</button>
+            <button onclick="navigate('rules'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Правила</button>
+            <button onclick="navigate('apply'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Подать анкету</button>
+            <button onclick="navigate('roster'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Персонал проекта</button>
+            <button onclick="navigate('my-apps'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Мои анкеты</button>
+            <button id="m-nav-staff" onclick="navigate('staff'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-xfAmber hover:bg-xfHover rounded">Панель хелперов</button>
+            <button id="m-nav-manage" onclick="navigate('manage'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-[#7fb2e6] hover:bg-xfHover rounded">Управление</button>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+
+        <!-- 1. ГЛАВНАЯ / НАБОР -->
+        <section id="view-home" class="view-section space-y-5">
+            <div class="xf-card">
+                <div class="xf-card-header flex flex-wrap items-center justify-between gap-2">
+                    <span>Набор в персонал проекта MasedWorld</span>
+                    <span class="text-xs font-normal text-xfMuted">Выберите интересующий режим ниже</span>
+                </div>
+                <div class="p-4 text-sm text-xfMuted">
+                    Официальный раздел приёма заявок на должность Хелпера. Перед отправкой анкеты обязательно ознакомьтесь с правилами сервера и требованиями выбранного режима.
+                </div>
+            </div>
+
+            <div id="home-modes-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Заполняется JS -->
+            </div>
+
+            <!-- Предупреждение о безопасности -->
+            <div class="xf-card">
+                <div class="xf-card-header">Важная информация</div>
+                <div class="p-4 space-y-2 text-xs text-xfMuted">
+                    <p><strong class="text-xfText">Репутация:</strong> При рассмотрении анкеты учитывается ваша история наказаний и поведение на сервере. Ложная или преувеличенная информация ведёт к отказу без возможности повторной подачи.</p>
+                    <p><strong class="text-xfAmber">Безопасность:</strong> Если ваша кандидатура будет одобрена — вам напишут от имени официального сообщества проекта. Администрация никогда не просит пароли или чеки с личных страниц.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. ПРАВИЛА -->
+        <section id="view-rules" class="view-section hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-lg font-bold text-xfText">Правила проекта и подачи анкеты</h2>
+                <div class="flex gap-2">
+                    <button onclick="switchRulesTab('server')" id="rules-tab-server" class="subtab-btn active">Правила сервера</button>
+                    <button onclick="switchRulesTab('site')" id="rules-tab-site" class="subtab-btn">Правила сайта / анкеты</button>
+                </div>
+            </div>
+            <div class="xf-card overflow-x-auto">
+                <table class="xf-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 90px;">Пункт</th>
+                            <th>Описание правила</th>
+                            <th style="width: 240px;">Наказание / Примечание</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rules-table-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3. ПОДАТЬ АНКЕТУ -->
+        <section id="view-apply" class="view-section hidden max-w-3xl mx-auto space-y-4">
+            <div class="xf-card">
+                <div class="xf-card-header">Подача анкеты на должность Хелпера</div>
+                <div class="p-4">
+                    <div id="apply-guard-guest" class="hidden text-center py-6 space-y-3">
+                        <p class="text-sm text-xfMuted">Для подачи заявки необходимо войти в аккаунт или зарегистрироваться.</p>
+                        <div class="flex justify-center gap-2">
+                            <button onclick="openAuthModal('login')" class="xf-btn">Вход</button>
+                            <button onclick="openAuthModal('register')" class="xf-btn xf-btn-primary">Регистрация</button>
+                        </div>
+                    </div>
+
+                    <div id="apply-guard-verify" class="hidden py-6 text-center space-y-3">
+                        <p class="text-sm text-[#e3b366]">Для отправки анкеты необходимо подтвердить вашу электронную почту.</p>
+                        <button onclick="resendVerificationEmail()" class="xf-btn xf-btn-amber">Отправить письмо повторно</button>
+                    </div>
+
+                    <div id="apply-form-wrapper" class="hidden space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-xfMuted uppercase mb-1.5">Выберите режим *</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="apply-mode-selector"></div>
+                        </div>
+
+                        <div id="apply-mode-closed" class="hidden p-4 rounded bg-[#3a2326] border border-[#6b3339] text-sm text-[#e88b92]">
+                            Набор на выбранный режим сейчас закрыт. Выберите другой режим с открытым набором.
+                        </div>
+
+                        <form id="dynamic-apply-form" onsubmit="handleApplySubmit(event)" class="space-y-4">
+                            <div id="dynamic-form-fields" class="space-y-3.5"></div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-xfMuted uppercase mb-1.5">Прикрепить файлы / скриншоты (до 3 шт.)</label>
+                                <input type="file" id="apply-files" accept="image/*" multiple onchange="handleFileSelect(event)" class="xf-input">
+                                <div id="apply-file-previews" class="flex flex-wrap gap-2 mt-2"></div>
+                            </div>
+
+                            <div class="pt-2 border-t border-xfBorder flex items-center justify-between gap-3">
+                                <span class="text-xs text-xfMuted">Поля со звёздочкой (*) обязательны</span>
+                                <button type="submit" id="apply-submit-btn" class="xf-btn xf-btn-primary px-5 py-2">Отправить анкету</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. ПЕРСОНАЛ ПРОЕКТА -->
+        <section id="view-roster" class="view-section hidden space-y-4">
+            <h2 class="text-lg font-bold text-xfText">Персонал проекта MasedWorld</h2>
+            <p class="text-xs text-xfMuted">Актуальный список модерирующего состава. Убедительная просьба не беспокоить персонал без причины.</p>
+            <div id="roster-container" class="space-y-4"></div>
+        </section>
+
+        <!-- 5. МОИ АНКЕТЫ -->
+        <section id="view-my-apps" class="view-section hidden space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-bold text-xfText">Мои анкеты</h2>
+                <button onclick="navigate('apply')" class="xf-btn xf-btn-primary text-xs">+ Подать новую</button>
+            </div>
+            <div id="my-apps-container" class="space-y-3"></div>
+        </section>
+
+        <!-- 6. ПАНЕЛЬ ХЕЛПЕРОВ -->
+        <section id="view-staff" class="view-section hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-lg font-bold text-xfText">Панель рассмотрения анкет</h2>
+                <input type="text" id="staff-search" oninput="renderStaffPanel()" placeholder="Поиск по нику или автору..." class="xf-input sm:w-64">
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 bg-xfPanel border border-xfBorder rounded p-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs text-xfMuted mr-1">Режим:</span>
+                    <button onclick="setStaffFilterMode('all')" data-sm="all" class="subtab-btn active text-xs">Все</button>
+                    <button onclick="setStaffFilterMode('survival')" data-sm="survival" class="subtab-btn text-xs">Гриф / Выживание</button>
+                    <button onclick="setStaffFilterMode('anarchy')" data-sm="anarchy" class="subtab-btn text-xs">Анархия</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs text-xfMuted mr-1">Статус:</span>
+                    <button onclick="setStaffFilterStatus('all')" data-ss="all" class="subtab-btn active text-xs">Все</button>
+                    <button onclick="setStaffFilterStatus('pending')" data-ss="pending" class="subtab-btn text-xs">На рассмотрении</button>
+                    <button onclick="setStaffFilterStatus('accepted')" data-ss="accepted" class="subtab-btn text-xs">Принята</button>
+                    <button onclick="setStaffFilterStatus('rejected')" data-ss="rejected" class="subtab-btn text-xs">Отклонена</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-5 xf-card overflow-hidden">
+                    <div class="xf-card-header text-xs uppercase text-xfMuted">Список заявок</div>
+                    <div id="staff-apps-list" class="divide-y divide-[#2a2f38] max-h-[70vh] overflow-y-auto"></div>
+                </div>
+                <div class="lg:col-span-7 xf-card p-4" id="staff-app-detail">
+                    <div class="py-12 text-center text-sm text-xfMuted">Выберите анкету из списка слева</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. УПРАВЛЕНИЕ (CMS с построчными редакторами) -->
+        <section id="view-manage" class="view-section hidden space-y-4">
+            <div>
+                <h2 class="text-lg font-bold text-xfText">Управление сайтом</h2>
+                <p class="text-xs text-xfMuted">Построчное редактирование данных. Все изменения сохраняются в базе и сразу применяются для пользователей.</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button onclick="switchManageTab('modes')" data-mt="modes" class="subtab-btn active">Режимы и требования</button>
+                <button onclick="switchManageTab('fields')" data-mt="fields" class="subtab-btn">Поля анкеты</button>
+                <button onclick="switchManageTab('rules')" data-mt="rules" class="subtab-btn">Правила</button>
+                <button onclick="switchManageTab('roster')" data-mt="roster" class="subtab-btn">Состав проекта</button>
+                <button onclick="switchManageTab('accounts')" data-mt="accounts" id="manage-tab-accounts" class="subtab-btn hidden">Аккаунты / Роли</button>
+            </div>
+
+            <div id="manage-content" class="xf-card p-4"></div>
+        </section>
+
+    </main>
+
+    <footer class="bg-xfPanel border-t border-xfBorder mt-10 py-4">
+        <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2 text-xs text-xfMuted">
+            <span>MasedWorld © 2026. Официальный портал заявок на должность Хелпера.</span>
+            <div class="flex gap-4">
+                <button onclick="navigate('rules')" class="hover:text-xfText">Правила</button>
+                <button onclick="navigate('roster')" class="hover:text-xfText">Персонал</button>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+            signInWithEmailAndPassword, signOut, sendEmailVerification
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
+            collection, addDoc, onSnapshot, getDocs
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ============================================================
+        // ДАННЫЕ ПО УМОЛЧАНИЮ
+        // ============================================================
+        const DEFAULT_DATA = {
+            modes: {
+                survival: {
+                    name: 'Гриф / Выживание',
+                    isOpen: true,
+                    minAge: 16,
+                    requirements: [
+                        'Возраст от 16 лет.',
+                        'Знание правил сервера и понимание нюансов выдачи наказаний.',
+                        'Знание базовых плагинов сервера (Баны, Essentials, WorldEdit).',
+                        'Умение работать в коллективе (агрессивные и токсичные будут сразу отстранены).',
+                        'Максимальный актив (3-10 часов в день).',
+                        'Ответственный подход и быстрое реагирование на просьбы и указания.',
+                        'Опыт работы на других серверах (желательно).'
+                    ],
+                    example: {
+                        nick: 'Kwickie',
+                        privilege: 'ВИП',
+                        age: '22 года',
+                        online: 'Готова быть онлайн по 4 часа в день',
+                        rulesScore: '10/10',
+                        experience: 'DexLand/MineBlaze (Модератор/Гл. Модератор с 2019 по 2022 г.), MasedWorld (гл. Хелпер с 2021 и по сей день).',
+                        why: 'Обладаю всеми необходимыми качествами. Знаю команды и разбираюсь в проверках на читы.',
+                        about: 'Коммуникабельная, быстро нахожу общий язык с коллегами и игроками. Люблю мопсиков.'
+                    }
+                },
+                anarchy: {
+                    name: 'Анархия',
+                    isOpen: false,
+                    minAge: 15,
+                    requirements: [
+                        'Возраст от 15 лет.',
+                        'Знание правил сервера и понимание нюансов выдачи наказаний.',
+                        'Знание базовых плагинов сервера (Баны, Essentials, WorldEdit).',
+                        'Умение работать в коллективе.',
+                        'Максимальный актив (3-10 часов в день).',
+                        'Ответственный подход и быстрое реагирование на просьбы и указания.',
+                        'Опыт работы на других серверах (желательно).'
+                    ],
+                    example: {
+                        nick: 'Kwickie',
+                        privilege: 'Бог',
+                        age: '22 года',
+                        online: 'Готова быть онлайн по 4 часа в день',
+                        rulesScore: '10/10',
+                        experience: 'MineBlaze (Модератор с 2019 по 2022 г.), MasedWorld (гл. Хелпер с 2021 и по сей день).',
+                        why: 'Обладаю всеми необходимыми качествами. Знаю команды и разбираюсь в проверках на читы.',
+                        about: 'Коммуникабельная, быстро обучаюсь и хорошо разбираюсь в правилах проекта.'
+                    }
+                }
+            },
+            formFields: [
+                { id: 'nick', label: 'Ник на сервере', placeholder: 'Например: Kwickie', type: 'text', required: true },
+                { id: 'privilege', label: 'Привилегия', placeholder: 'Игрок / ВИП / Бог', type: 'text', required: true },
+                { id: 'age', label: 'Ваш возраст', placeholder: '16', type: 'number', required: true },
+                { id: 'online', label: 'Сколько времени готовы уделять', placeholder: '4 часа в день', type: 'text', required: true },
+                { id: 'rulesScore', label: 'Знание правил (1-10)', placeholder: '10', type: 'number', required: true },
+                { id: 'experience', label: 'Опыт работы на серверах', placeholder: 'Укажите проекты, должности и сроки', type: 'textarea', required: true },
+                { id: 'why', label: 'Почему мы должны взять именно Вас', placeholder: 'Ваши сильные стороны, знание команд', type: 'textarea', required: true },
+                { id: 'about', label: 'Немного о себе', placeholder: 'Характер, увлечения, часовой пояс', type: 'textarea', required: true }
+            ],
+            rules: {
+                server: [
+                    { code: '1.1', text: 'Регистрируясь на проекте MasedWorld, игрок соглашается со всеми действующими правилами.', punishment: '—' },
+                    { code: '1.2', text: 'Администрация имеет право изменять правила без предварительного уведомления.', punishment: '—' },
+                    { code: '2.1', text: 'Запрещён флуд, спам, капс и злоупотребление символами в чате.', punishment: 'Мут 30 мин – 6 ч' },
+                    { code: '2.2', text: 'Запрещены оскорбления игроков, родных и проявления токсичности.', punishment: 'Мут 2 ч – 7 дн' },
+                    { code: '3.1', text: 'Запрещено использование читов, макросов и стороннего ПО.', punishment: 'Бан 30 дн – навсегда' },
+                    { code: '3.2', text: 'Запрещён багоюз, дюп и сокрытие уязвимостей сервера.', punishment: 'Бан 14 дн – навсегда' }
+                ],
+                site: [
+                    { code: 'С.1', text: 'Подавать анкету можно только с аккаунта с подтверждённой почтой.', punishment: 'Недопуск' },
+                    { code: 'С.2', text: 'Запрещена подача шуточных («рофл») анкет и спам заявками.', punishment: 'Отказ + блок' },
+                    { code: 'С.3', text: 'Указывайте только достоверную информацию. Преувеличение опыта и возраста строго запрещено.', punishment: 'Удаление заявки' },
+                    { code: 'С.4', text: 'Запрещено просить персонал проверить вашу анкету вне очереди.', punishment: 'Отказ' }
+                ]
+            },
+            staffRoster: [
+                { role: 'head_helper', nick: 'Kwickie' },
+                { role: 'sr_helper', nick: 'iq_xlebywka' },
+                { role: 'sr_helper', nick: 'astr0hunter' },
+                { role: 'helper', nick: 'Rooli303' },
+                { role: 'helper', nick: 'Vict0r' },
+                { role: 'helper', nick: 'Kekey' },
+                { role: 'helper', nick: 'NeZeX' },
+                { role: 'helper', nick: 'whattal1te' },
+                { role: 'helper', nick: 'Menendess1' },
+                { role: 'helper', nick: 'l808' }
+            ]
+        };
+
+        const ROLE_LABELS = {
+            player: 'Игрок',
+            helper: 'Хелпер',
+            sr_helper: 'Ст. Хелпер',
+            head_helper: 'Гл. Хелпер',
+            admin: 'Админ сайта'
+        };
+
+        // ============================================================
+        // ИНИЦИАЛИЗАЦИЯ FIREBASE ИЛИ FALLBACK
+        // ============================================================
+        let useFirebase = false;
+        let auth = null;
+        let db = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'masedworld-forum';
+
+        const cfg = {
+            apiKey: "AIzaSyC06gzJQDs63MsB3vx14i7bOiVhtysjEzQ",
+            authDomain: "site-64b5c.firebaseapp.com",
+            projectId: "site-64b5c",
+            storageBucket: "site-64b5c.firebasestorage.app",
+            messagingSenderId: "188608688853",
+            appId: "1:188608688853:web:2b66babad118473799a85c",
+            measurementId: "G-MGN06PDXHK"
+        };
+
+        try {
+            if (cfg.apiKey && cfg.apiKey !== "ВАШ_API_KEY") {
+                const fbApp = initializeApp(cfg);
+                auth = getAuth(fbApp);
+                db = getFirestore(fbApp);
+                useFirebase = true;
+            }
+        } catch (e) {
+            console.warn('Firebase не настроен, используется localStorage fallback:', e);
+            useFirebase = false;
+        }
+
+        // Состояние приложения
+        let state = {
+            config: JSON.parse(JSON.stringify(DEFAULT_DATA)),
+            applications: [],
+            users: [],
+            currentUser: null, // { uid, email, nickname, role, emailVerified }
+            activeView: 'home',
+            rulesTab: 'server',
+            selectedApplyMode: 'survival',
+            uploadedFiles: [],
+            staffFilterMode: 'all',
+            staffFilterStatus: 'all',
+            selectedAppId: null,
+            manageTab: 'modes',
+            authTab: 'login',
+            editing: { ruleIdx: null, fieldIdx: null, reqKey: null, rosterIdx: null }
+        };
+
+        const LS_KEYS = {
+            config: 'mw_config_v2',
+            apps: 'mw_apps_v2',
+            users: 'mw_users_v2',
+            session: 'mw_session_v2'
+        };
+
+        function saveLocal() {
+            localStorage.setItem(LS_KEYS.config, JSON.stringify(state.config));
+            localStorage.setItem(LS_KEYS.apps, JSON.stringify(state.applications));
+            localStorage.setItem(LS_KEYS.users, JSON.stringify(state.users));
+            if (state.currentUser) localStorage.setItem(LS_KEYS.session, JSON.stringify(state.currentUser));
+            else localStorage.removeItem(LS_KEYS.session);
+        }
+
+        function loadLocal() {
+            try {
+                const c = JSON.parse(localStorage.getItem(LS_KEYS.config));
+                if (c) state.config = c;
+                const a = JSON.parse(localStorage.getItem(LS_KEYS.apps));
+                if (Array.isArray(a)) state.applications = a;
+                const u = JSON.parse(localStorage.getItem(LS_KEYS.users));
+                if (Array.isArray(u)) state.users = u;
+                const s = JSON.parse(localStorage.getItem(LS_KEYS.session));
+                if (s) state.currentUser = s;
+            } catch {}
+        }
+
+        // Firestore ссылки
+        const cfgRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main');
+        const appsCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'applications');
+        const usersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'staff_accounts');
+
+        async function bootstrap() {
+            if (!useFirebase) {
+                document.getElementById('mode-banner').classList.remove('hidden');
+                loadLocal();
+                updateHeaderAndNav();
+                renderAll();
+                return;
+            }
+
+            onAuthStateChanged(auth, async (fbUser) => {
+                if (!fbUser) {
+                    state.currentUser = null;
+                    updateHeaderAndNav();
+                    renderAll();
+                    return;
+                }
+                const uDoc = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', fbUser.uid));
+                let role = 'player';
+                let nickname = fbUser.email ? fbUser.email.split('@')[0] : 'Player';
+                if (uDoc.exists()) {
+                    const d = uDoc.data();
+                    role = d.role || 'player';
+                    nickname = d.nickname || nickname;
+                } else {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', fbUser.uid), {
+                        uid: fbUser.uid,
+                        email: fbUser.email || '',
+                        nickname,
+                        role: 'player',
+                        createdAt: Date.now()
+                    });
+                }
+                state.currentUser = {
+                    uid: fbUser.uid,
+                    email: fbUser.email || '',
+                    nickname,
+                    role,
+                    emailVerified: fbUser.emailVerified
+                };
+                updateHeaderAndNav();
+                renderAll();
+            });
+
+            // Подписка на конфигурацию
+            onSnapshot(cfgRef(), async (snap) => {
+                if (snap.exists()) {
+                    state.config = { ...DEFAULT_DATA, ...snap.data() };
+                } else {
+                    await setDoc(cfgRef(), DEFAULT_DATA);
+                    state.config = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                }
+                renderAll();
+            }, () => {});
+
+            // Подписка на заявки
+            onSnapshot(appsCol(), (snap) => {
+                state.applications = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                updateHeaderAndNav();
+                renderMyApps();
+                renderStaffPanel();
+            }, () => {});
+
+            // Подписка на аккаунты/роли
+            onSnapshot(usersCol(), (snap) => {
+                state.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (state.activeView === 'manage' && state.manageTab === 'accounts') renderManage();
+            }, () => {});
+        }
+
+        async function persistConfig() {
+            if (useFirebase && db) {
+                await setDoc(cfgRef(), state.config);
+            } else {
+                saveLocal();
+                renderAll();
+            }
+        }
+
+        // ============================================================
+        // ХЕЛПЕРЫ РОЛЕЙ И UI
+        // ============================================================
+        const isStaff = () => state.currentUser && ['helper', 'sr_helper', 'head_helper', 'admin'].includes(state.currentUser.role);
+        const isHeadOrAdmin = () => state.currentUser && ['head_helper', 'admin'].includes(state.currentUser.role);
+        const isAdmin = () => state.currentUser && state.currentUser.role === 'admin';
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+        function fmtDate(ms) {
+            if (!ms) return '—';
+            return new Date(ms).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+        function toast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const cls = type === 'success' ? 'bg-[#1f3327] border-[#346346] text-[#82d4a0]'
+                      : type === 'error' ? 'bg-[#3a2326] border-[#6b3339] text-[#e88b92]'
+                      : 'bg-[#202329] border-[#4d88c4] text-[#e2e5ea]';
+            el.className = `pointer-events-auto border rounded px-3.5 py-2.5 text-xs shadow-lg ${cls}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        window.openLightbox = (src) => {
+            document.getElementById('lightbox-img').src = src;
+            document.getElementById('lightbox-modal').classList.remove('hidden');
+        };
+        window.closeLightbox = () => document.getElementById('lightbox-modal').classList.add('hidden');
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLightbox(); closeAuthModal(); } });
+
+        // ============================================================
+        // НАВИГАЦИЯ
+        // ============================================================
+        window.navigate = function(view) {
+            if (view === 'staff' && !isStaff()) return toast('Доступ только для персонала', 'error');
+            if (view === 'manage' && !isHeadOrAdmin()) return toast('Доступ только для Гл. Хелпера и Админа', 'error');
+            state.activeView = view;
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-' + view)?.classList.remove('hidden');
+            document.querySelectorAll('#main-nav .nav-link').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.nav === view);
+            });
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        };
+
+        window.toggleMobileNav = () => document.getElementById('mobile-nav').classList.toggle('hidden');
+
+        function updateHeaderAndNav() {
+            const u = state.currentUser;
+            document.getElementById('header-guest').classList.toggle('hidden', !!u);
+            document.getElementById('header-user').classList.toggle('hidden', !u);
+            if (u) {
+                document.getElementById('header-nick').textContent = u.nickname;
+                document.getElementById('header-role').textContent = ROLE_LABELS[u.role] || 'Игрок';
+            }
+            const showStaff = isStaff();
+            const showManage = isHeadOrAdmin();
+            document.getElementById('nav-staff').classList.toggle('hidden', !showStaff);
+            document.getElementById('m-nav-staff').classList.toggle('hidden', !showStaff);
+            document.getElementById('nav-manage').classList.toggle('hidden', !showManage);
+            document.getElementById('m-nav-manage').classList.toggle('hidden', !showManage);
+            document.getElementById('manage-tab-accounts').classList.toggle('hidden', !isAdmin());
+
+            const pending = state.applications.filter(a => a.status === 'pending').length;
+            const badge = document.getElementById('nav-pending-count');
+            badge.textContent = pending;
+            badge.classList.toggle('hidden', pending === 0);
+        }
+
+        // ============================================================
+        // АВТОРИЗАЦИЯ
+        // ============================================================
+        window.openAuthModal = (tab = 'login') => {
+            switchAuthTab(tab);
+            document.getElementById('auth-modal').classList.remove('hidden');
+        };
+        window.closeAuthModal = () => {
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.getElementById('auth-error').classList.add('hidden');
+            document.getElementById('auth-info').classList.add('hidden');
+        };
+        window.switchAuthTab = (tab) => {
+            state.authTab = tab;
+            document.getElementById('auth-tab-login').classList.toggle('active', tab === 'login');
+            document.getElementById('auth-tab-register').classList.toggle('active', tab === 'register');
+            document.getElementById('auth-nick-group').classList.toggle('hidden', tab === 'login');
+            document.getElementById('auth-submit-btn').textContent = tab === 'login' ? 'Войти' : 'Зарегистрироваться';
+            document.getElementById('auth-modal-title').textContent = tab === 'login' ? 'Вход на форум MasedWorld' : 'Регистрация игрока';
+            document.getElementById('auth-verify-box').classList.add('hidden');
+            document.getElementById('auth-error').classList.add('hidden');
+            document.getElementById('auth-info').classList.add('hidden');
+        };
+
+        window.handleAuthSubmit = async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim().toLowerCase();
+            const password = document.getElementById('auth-password').value;
+            const nick = document.getElementById('auth-nick').value.trim() || email.split('@')[0];
+            const errEl = document.getElementById('auth-error');
+            const infoEl = document.getElementById('auth-info');
+            errEl.classList.add('hidden');
+            infoEl.classList.add('hidden');
+
+            if (useFirebase && auth) {
+                try {
+                    if (state.authTab === 'register') {
+                        const cred = await createUserWithEmailAndPassword(auth, email, password);
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', cred.user.uid), {
+                            uid: cred.user.uid, email, nickname: nick, role: 'player', createdAt: Date.now()
+                        });
+                        await sendEmailVerification(cred.user);
+                        infoEl.textContent = 'Аккаунт создан! Мы отправили письмо для подтверждения на ' + email;
+                        infoEl.classList.remove('hidden');
+                        document.getElementById('auth-verify-box').classList.remove('hidden');
+                    } else {
+                        const cred = await signInWithEmailAndPassword(auth, email, password);
+                        if (!cred.user.emailVerified) {
+                            const uDoc = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', cred.user.uid));
+                            const role = uDoc.exists() ? uDoc.data().role : 'player';
+                            if (role === 'player') {
+                                document.getElementById('auth-verify-box').classList.remove('hidden');
+                                toast('Подтвердите почту для подачи анкеты', 'info');
+                                return;
+                            }
+                        }
+                        toast('Вы вошли в аккаунт', 'success');
+                        closeAuthModal();
+                    }
+                } catch (err) {
+                    errEl.textContent = err.message || 'Ошибка авторизации';
+                    errEl.classList.remove('hidden');
+                }
+            } else {
+                // LocalStorage fallback
+                if (state.authTab === 'register') {
+                    if (state.users.some(u => u.email === email)) {
+                        errEl.textContent = 'Этот email уже зарегистрирован';
+                        errEl.classList.remove('hidden');
+                        return;
+                    }
+                    const newUser = {
+                        uid: 'u_' + Date.now(),
+                        email,
+                        nickname: nick,
+                        role: state.users.length === 0 ? 'admin' : 'player',
+                        emailVerified: true,
+                        password
+                    };
+                    state.users.push(newUser);
+                    state.currentUser = { ...newUser };
+                    saveLocal();
+                    updateHeaderAndNav();
+                    renderAll();
+                    toast('Регистрация успешна' + (newUser.role === 'admin' ? ' (выданы права Админа)' : ''), 'success');
+                    closeAuthModal();
+                } else {
+                    const found = state.users.find(u => u.email === email && u.password === password);
+                    if (!found) {
+                        errEl.textContent = 'Неверный email или пароль';
+                        errEl.classList.remove('hidden');
+                        return;
+                    }
+                    state.currentUser = { ...found };
+                    saveLocal();
+                    updateHeaderAndNav();
+                    renderAll();
+                    toast('Вход выполнен', 'success');
+                    closeAuthModal();
+                }
+            }
+        };
+
+        window.resendVerificationEmail = async function() {
+            if (useFirebase && auth?.currentUser) {
+                try {
+                    await sendEmailVerification(auth.currentUser);
+                    toast('Письмо для подтверждения отправлено повторно', 'success');
+                } catch {
+                    toast('Не удалось отправить письмо. Попробуйте позже.', 'error');
+                }
+            } else {
+                toast('В локальном режиме почта подтверждена автоматически', 'info');
+            }
+        };
+
+        window.handleLogout = async function() {
+            if (useFirebase && auth) await signOut(auth);
+            state.currentUser = null;
+            saveLocal();
+            updateHeaderAndNav();
+            navigate('home');
+            toast('Вы вышли из аккаунта', 'info');
+        };
+
+        // ============================================================
+        // РЕНДЕР: ГЛАВНАЯ, ПРАВИЛА, ПЕРСОНАЛ
+        // ============================================================
+        function renderAll() {
+            renderHome();
+            renderRules();
+            renderApply();
+            renderRoster();
+            renderMyApps();
+            renderStaffPanel();
+            if (state.activeView === 'manage') renderManage();
+        }
+
+        function renderHome() {
+            const grid = document.getElementById('home-modes-grid');
+            grid.innerHTML = ['survival', 'anarchy'].map(key => {
+                const m = state.config.modes[key];
+                const badge = m.isOpen
+                    ? '<span class="badge badge-open">НАБОР ОТКРЫТ</span>'
+                    : '<span class="badge badge-closed">НАБОР ЗАКРЫТ</span>';
+                const ex = m.example || {};
+                return `
+                    <div class="xf-card flex flex-col">
+                        <div class="xf-card-header flex items-center justify-between gap-2">
+                            <span>${escapeHtml(m.name)}</span>
+                            ${badge}
+                        </div>
+                        <div class="p-4 flex-1 space-y-4 text-sm">
+                            <div>
+                                <div class="text-xs font-semibold uppercase text-xfMuted mb-2">Требования:</div>
+                                <ol class="list-decimal list-inside space-y-1 text-xfText text-[13px]">
+                                    ${(m.requirements || []).map(r => `<li>${escapeHtml(r)}</li>`).join('')}
+                                </ol>
+                            </div>
+                            <div class="p-3 rounded bg-[#1b1e24] border border-xfBorder text-xs space-y-1">
+                                <div class="font-semibold text-xfMuted uppercase mb-1">Пример заявки</div>
+                                <div><span class="text-xfMuted">Ник:</span> ${escapeHtml(ex.nick)} | <span class="text-xfMuted">Привилегия:</span> ${escapeHtml(ex.privilege)} | <span class="text-xfMuted">Возраст:</span> ${escapeHtml(ex.age)}</div>
+                                <div><span class="text-xfMuted">Онлайн:</span> ${escapeHtml(ex.online)} | <span class="text-xfMuted">Знание правил:</span> ${escapeHtml(ex.rulesScore)}</div>
+                                <div><span class="text-xfMuted">Опыт:</span> ${escapeHtml(ex.experience)}</div>
+                                <div><span class="text-xfMuted">О себе:</span> ${escapeHtml(ex.about)}</div>
+                            </div>
+                        </div>
+                        <div class="p-3 border-t border-xfBorder bg-[#1b1e24] flex items-center justify-between">
+                            <span class="text-xs text-xfMuted">Возраст от ${escapeHtml(m.minAge)} лет</span>
+                            <button onclick="openApplyForMode('${key}')" class="xf-btn ${m.isOpen ? 'xf-btn-primary' : ''}" ${m.isOpen ? '' : 'disabled'}>
+                                ${m.isOpen ? 'Подать анкету' : 'Набор закрыт'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.openApplyForMode = (mode) => {
+            state.selectedApplyMode = mode;
+            navigate('apply');
+        };
+
+        window.switchRulesTab = (tab) => {
+            state.rulesTab = tab;
+            document.getElementById('rules-tab-server').classList.toggle('active', tab === 'server');
+            document.getElementById('rules-tab-site').classList.toggle('active', tab === 'site');
+            renderRules();
+        };
+
+        function renderRules() {
+            const rows = state.config.rules?.[state.rulesTab] || [];
+            document.getElementById('rules-table-body').innerHTML = rows.length
+                ? rows.map(r => `
+                    <tr>
+                        <td class="font-semibold text-[#7fb2e6] whitespace-nowrap">${escapeHtml(r.code)}</td>
+                        <td class="text-xfText">${escapeHtml(r.text)}</td>
+                        <td class="text-xfMuted text-xs">${escapeHtml(r.punishment || '—')}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="3" class="text-center text-xfMuted py-6">Правил в этой категории пока нет.</td></tr>`;
+        }
+
+        function renderRoster() {
+            const groups = [
+                { key: 'head_helper', title: 'Гл. Хелпер проекта', cls: 'text-xfAmber' },
+                { key: 'sr_helper', title: 'Ст. Хелперы проекта', cls: 'text-[#7fb2e6]' },
+                { key: 'helper', title: 'Хелперы', cls: 'text-[#7ed19b]' }
+            ];
+            document.getElementById('roster-container').innerHTML = groups.map(g => {
+                const list = (state.config.staffRoster || []).filter(m => m.role === g.key);
+                return `
+                    <div class="xf-card">
+                        <div class="xf-card-header flex items-center justify-between">
+                            <span class="${g.cls}">${g.title}</span>
+                            <span class="text-xs font-normal text-xfMuted">${list.length}</span>
+                        </div>
+                        <div class="p-3 flex flex-wrap gap-2">
+                            ${list.length ? list.map(m => `<span class="px-3 py-1.5 rounded bg-[#17191d] border border-xfBorder text-sm font-medium text-xfText">${escapeHtml(m.nick)}</span>`).join('') : '<span class="text-xs text-xfMuted">Список пуст</span>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ============================================================
+        // ПОДАЧА АНКЕТЫ (ДИНАМИЧЕСКИЕ ПОЛЯ)
+        // ============================================================
+        function renderApply() {
+            const u = state.currentUser;
+            const gGuest = document.getElementById('apply-guard-guest');
+            const gVerify = document.getElementById('apply-guard-verify');
+            const wrap = document.getElementById('apply-form-wrapper');
+
+            if (!u) {
+                gGuest.classList.remove('hidden');
+                gVerify.classList.add('hidden');
+                wrap.classList.add('hidden');
+                return;
+            }
+            if (useFirebase && u.role === 'player' && !u.emailVerified) {
+                gGuest.classList.add('hidden');
+                gVerify.classList.remove('hidden');
+                wrap.classList.add('hidden');
+                return;
+            }
+            gGuest.classList.add('hidden');
+            gVerify.classList.add('hidden');
+            wrap.classList.remove('hidden');
+
+            document.getElementById('apply-mode-selector').innerHTML = ['survival', 'anarchy'].map(key => {
+                const m = state.config.modes[key];
+                const active = state.selectedApplyMode === key;
+                return `
+                    <button type="button" onclick="selectApplyMode('${key}')" class="p-3 rounded border text-left transition ${active ? 'bg-[#272b33] border-xfBlue' : 'bg-[#17191d] border-xfBorder hover:border-[#444b59]'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold text-sm text-xfText">${escapeHtml(m.name)}</span>
+                            <span class="badge ${m.isOpen ? 'badge-open' : 'badge-closed'}">${m.isOpen ? 'ОТКРЫТ' : 'ЗАКРЫТ'}</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            const modeOpen = state.config.modes[state.selectedApplyMode]?.isOpen;
+            document.getElementById('apply-mode-closed').classList.toggle('hidden', !!modeOpen);
+            document.getElementById('dynamic-apply-form').classList.toggle('hidden', !modeOpen);
+
+            document.getElementById('dynamic-form-fields').innerHTML = (state.config.formFields || []).map(f => {
+                const req = f.required ? 'required' : '';
+                const star = f.required ? ' <span class="text-red-400">*</span>' : '';
+                let control = '';
+                if (f.type === 'textarea') {
+                    control = `<textarea id="df-${f.id}" ${req} rows="3" class="xf-textarea" placeholder="${escapeHtml(f.placeholder || '')}"></textarea>`;
+                } else if (f.type === 'select') {
+                    const opts = (f.options || 'Да,Нет').split(',').map(s => s.trim()).filter(Boolean);
+                    control = `<select id="df-${f.id}" ${req} class="xf-select">${opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}</select>`;
+                } else {
+                    control = `<input type="${f.type === 'number' ? 'number' : 'text'}" id="df-${f.id}" ${req} class="xf-input" placeholder="${escapeHtml(f.placeholder || '')}">`;
+                }
+                return `<div><label class="block text-xs font-medium text-xfMuted mb-1">${escapeHtml(f.label)}${star}</label>${control}</div>`;
+            }).join('');
+        }
+
+        window.selectApplyMode = (key) => { state.selectedApplyMode = key; renderApply(); };
+
+        window.handleFileSelect = async (e) => {
+            const files = Array.from(e.target.files).slice(0, 3 - state.uploadedFiles.length);
+            for (const f of files) {
+                if (!f.type.startsWith('image/')) continue;
+                const dataUrl = await new Promise(res => {
+                    const r = new FileReader();
+                    r.onload = ev => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const c = document.createElement('canvas');
+                            let w = img.width, h = img.height;
+                            if (w > 900) { h = Math.round(h * 900 / w); w = 900; }
+                            c.width = w; c.height = h;
+                            c.getContext('2d').drawImage(img, 0, 0, w, h);
+                            res(c.toDataURL('image/jpeg', 0.72));
+                        };
+                        img.src = ev.target.result;
+                    };
+                    r.readAsDataURL(f);
+                });
+                state.uploadedFiles.push({ name: f.name, dataUrl });
+            }
+            e.target.value = '';
+            renderFilePreviews();
+        };
+
+        function renderFilePreviews() {
+            document.getElementById('apply-file-previews').innerHTML = state.uploadedFiles.map((img, i) => `
+                <div class="relative border border-xfBorder rounded overflow-hidden">
+                    <img src="${img.dataUrl}" onclick="openLightbox('${img.dataUrl}')" class="w-24 h-20 object-cover cursor-pointer">
+                    <button type="button" onclick="removeUploadedFile(${i})" class="absolute top-1 right-1 bg-black/80 text-white text-xs px-1.5 rounded hover:text-red-400">&times;</button>
+                </div>
+            `).join('');
+        }
+        window.removeUploadedFile = (i) => { state.uploadedFiles.splice(i, 1); renderFilePreviews(); };
+
+        window.handleApplySubmit = async (e) => {
+            e.preventDefault();
+            if (!state.currentUser) return openAuthModal('login');
+            const answers = {};
+            (state.config.formFields || []).forEach(f => {
+                answers[f.id] = {
+                    label: f.label,
+                    value: document.getElementById('df-' + f.id)?.value.trim() || ''
+                };
+            });
+            const nick = answers.nick?.value || state.currentUser.nickname;
+            const appData = {
+                authorUid: state.currentUser.uid,
+                authorEmail: state.currentUser.email,
+                authorNick: state.currentUser.nickname,
+                nick,
+                mode: state.selectedApplyMode,
+                answers,
+                attachments: state.uploadedFiles,
+                status: 'pending',
+                publicComment: '',
+                reviewedBy: '',
+                notes: [],
+                createdAt: Date.now()
+            };
+            if (useFirebase && db) {
+                await addDoc(appsCol(), appData);
+            } else {
+                appData.id = 'app_' + Date.now();
+                state.applications.unshift(appData);
+                saveLocal();
+            }
+            state.uploadedFiles = [];
+            e.target.reset();
+            renderFilePreviews();
+            toast('Анкета успешно отправлена', 'success');
+            navigate('my-apps');
+        };
+
+        // ============================================================
+        // МОИ АНКЕТЫ
+        // ============================================================
+        function statusBadge(s) {
+            if (s === 'accepted') return '<span class="badge badge-open">Принята</span>';
+            if (s === 'rejected') return '<span class="badge badge-closed">Отклонена</span>';
+            return '<span class="badge badge-pending">На рассмотрении</span>';
+        }
+        function modeBadge(m) {
+            return m === 'anarchy'
+                ? '<span class="badge badge-pending">Анархия</span>'
+                : '<span class="badge badge-blue">Гриф / Выживание</span>';
+        }
+
+        function renderMyApps() {
+            const c = document.getElementById('my-apps-container');
+            if (!state.currentUser) {
+                c.innerHTML = '<div class="xf-card p-6 text-center text-sm text-xfMuted">Войдите в аккаунт, чтобы видеть свои анкеты.</div>';
+                return;
+            }
+            const mine = state.applications.filter(a => a.authorUid === state.currentUser.uid);
+            if (!mine.length) {
+                c.innerHTML = '<div class="xf-card p-6 text-center text-sm text-xfMuted">Вы ещё не отправляли анкет.</div>';
+                return;
+            }
+            c.innerHTML = mine.map(a => `
+                <div class="xf-card p-4 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-xfBorder pb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-xfText">${escapeHtml(a.nick)}</span>
+                            ${modeBadge(a.mode)}
+                        </div>
+                        ${statusBadge(a.status)}
+                    </div>
+                    <div class="text-xs text-xfMuted">Отправлена: ${fmtDate(a.createdAt)}</div>
+                    ${a.publicComment ? `
+                        <div class="p-3 rounded bg-[#1b1e24] border border-xfBorder text-xs">
+                            <div class="font-semibold text-xfAmber mb-1">Ответ от ${escapeHtml(a.reviewedBy || 'Гл. Хелпера')}:</div>
+                            <div class="text-xfText whitespace-pre-wrap">${escapeHtml(a.publicComment)}</div>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // ============================================================
+        // ПАНЕЛЬ ХЕЛПЕРОВ
+        // ============================================================
+        window.setStaffFilterMode = (m) => {
+            state.staffFilterMode = m;
+            document.querySelectorAll('[data-sm]').forEach(b => b.classList.toggle('active', b.dataset.sm === m));
+            renderStaffPanel();
+        };
+        window.setStaffFilterStatus = (s) => {
+            state.staffFilterStatus = s;
+            document.querySelectorAll('[data-ss]').forEach(b => b.classList.toggle('active', b.dataset.ss === s));
+            renderStaffPanel();
+        };
+
+        window.renderStaffPanel = function() {
+            const listEl = document.getElementById('staff-apps-list');
+            const q = (document.getElementById('staff-search')?.value || '').toLowerCase();
+            const filtered = state.applications.filter(a => {
+                const mm = state.staffFilterMode === 'all' || a.mode === state.staffFilterMode;
+                const ms = state.staffFilterStatus === 'all' || a.status === state.staffFilterStatus;
+                const mq = !q || (a.nick || '').toLowerCase().includes(q) || (a.authorNick || '').toLowerCase().includes(q);
+                return mm && ms && mq;
+            });
+            listEl.innerHTML = filtered.length
+                ? filtered.map(a => `
+                    <div onclick="selectStaffApp('${a.id}')" class="p-3 cursor-pointer transition ${state.selectedAppId === a.id ? 'bg-[#2a2f38]' : 'hover:bg-[#252931]'}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-semibold text-sm text-xfText truncate">${escapeHtml(a.nick)}</span>
+                            ${statusBadge(a.status)}
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-xfMuted">
+                            ${modeBadge(a.mode)}
+                            <span>${fmtDate(a.createdAt)}</span>
+                        </div>
+                    </div>
+                `).join('')
+                : '<div class="p-6 text-center text-xs text-xfMuted">Заявок не найдено</div>';
+
+            if (state.selectedAppId) renderStaffDetail(state.selectedAppId);
+        };
+
+        window.selectStaffApp = (id) => {
+            state.selectedAppId = id;
+            renderStaffPanel();
+        };
+
+        function renderStaffDetail(id) {
+            const dEl = document.getElementById('staff-app-detail');
+            const a = state.applications.find(x => x.id === id);
+            if (!a) return;
+            const answersHtml = Object.values(a.answers || {}).map(item => `
+                <div class="border-b border-[#2a2f38] pb-2">
+                    <div class="text-[11px] uppercase text-xfMuted font-semibold">${escapeHtml(item.label)}</div>
+                    <div class="text-sm text-xfText whitespace-pre-wrap mt-0.5">${escapeHtml(item.value || '—')}</div>
+                </div>
+            `).join('');
+
+            const notesHtml = (a.notes || []).length
+                ? (a.notes || []).map(n => `
+                    <div class="p-2.5 rounded bg-[#17191d] border border-xfBorder text-xs">
+                        <div class="flex justify-between mb-1">
+                            <span class="font-semibold text-[#7fb2e6]">${escapeHtml(n.author)}</span>
+                            <span class="text-xfMuted">${fmtDate(n.createdAt)}</span>
+                        </div>
+                        <div class="text-xfText whitespace-pre-wrap">${escapeHtml(n.text)}</div>
+                    </div>
+                `).join('')
+                : '<div class="text-xs text-xfMuted">Заметок пока нет.</div>';
+
+            dEl.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-start justify-between gap-2 border-b border-xfBorder pb-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-base font-bold text-xfText">${escapeHtml(a.nick)}</h3>
+                                ${modeBadge(a.mode)}
+                            </div>
+                            <div class="text-xs text-xfMuted mt-0.5">Автор: ${escapeHtml(a.authorNick)} (${escapeHtml(a.authorEmail)}) • ${fmtDate(a.createdAt)}</div>
+                        </div>
+                        ${statusBadge(a.status)}
+                    </div>
+
+                    <div class="space-y-2.5">${answersHtml}</div>
+
+                    ${(a.attachments || []).length ? `
+                        <div class="space-y-1.5">
+                            <div class="text-xs font-semibold uppercase text-xfMuted">Прикреплённые файлы</div>
+                            <div class="flex flex-wrap gap-2">
+                                ${a.attachments.map(f => `<img src="${f.dataUrl}" onclick="openLightbox('${f.dataUrl}')" class="w-24 h-20 object-cover rounded border border-xfBorder cursor-pointer">`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${isHeadOrAdmin() ? `
+                        <div class="p-3 rounded bg-[#1b1e24] border border-xfBorder space-y-2.5">
+                            <div class="text-xs font-semibold uppercase text-xfAmber">Вердикт (Гл. Хелпер / Админ)</div>
+                            <textarea id="verdict-comment" rows="2" class="xf-textarea" placeholder="Публичный комментарий (увидит автор анкеты)...">${escapeHtml(a.publicComment || '')}</textarea>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="setAppStatus('${a.id}','accepted')" class="xf-btn xf-btn-success text-xs">Принять</button>
+                                <button onclick="setAppStatus('${a.id}','rejected')" class="xf-btn xf-btn-danger text-xs">Отклонить</button>
+                                <button onclick="setAppStatus('${a.id}','pending')" class="xf-btn text-xs">На рассмотрение</button>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="p-3 rounded bg-[#1b1e24] border border-xfBorder space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase text-xfMuted">Внутренние заметки хелперов</span>
+                            <span class="badge badge-gray">Видно только персоналу</span>
+                        </div>
+                        <div class="space-y-2 max-h-48 overflow-y-auto">${notesHtml}</div>
+                        <form onsubmit="addNote(event, '${a.id}')" class="flex gap-2">
+                            <input type="text" id="new-note-input" required class="xf-input" placeholder="Добавить заметку...">
+                            <button type="submit" class="xf-btn xf-btn-primary shrink-0">Добавить</button>
+                        </form>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.setAppStatus = async (id, status) => {
+            const comment = document.getElementById('verdict-comment')?.value.trim() || '';
+            const a = state.applications.find(x => x.id === id);
+            if (!a) return;
+            a.status = status;
+            a.publicComment = comment;
+            a.reviewedBy = state.currentUser.nickname;
+            if (useFirebase && db) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applications', id), {
+                    status, publicComment: comment, reviewedBy: state.currentUser.nickname
+                });
+            } else {
+                saveLocal();
+                renderMyApps();
+                renderStaffPanel();
+            }
+            toast('Статус анкеты обновлён', 'success');
+        };
+
+        window.addNote = async (e, id) => {
+            e.preventDefault();
+            const inp = document.getElementById('new-note-input');
+            const text = inp.value.trim();
+            if (!text) return;
+            const a = state.applications.find(x => x.id === id);
+            if (!a) return;
+            const nextNotes = [...(a.notes || []), { author: state.currentUser.nickname, text, createdAt: Date.now() }];
+            a.notes = nextNotes;
+            if (useFirebase && db) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applications', id), { notes: nextNotes });
+            } else {
+                saveLocal();
+                renderStaffDetail(id);
+            }
+            inp.value = '';
+            toast('Заметка добавлена', 'success');
+        };
+
+        // ============================================================
+        // УПРАВЛЕНИЕ (CMS С ПОСТРОЧНЫМИ РЕДАКТОРАМИ)
+        // ============================================================
+        window.switchManageTab = (tab) => {
+            state.manageTab = tab;
+            document.querySelectorAll('[data-mt]').forEach(b => b.classList.toggle('active', b.dataset.mt === tab));
+            renderManage();
+        };
+
+        function renderManage() {
+            const c = document.getElementById('manage-content');
+            const t = state.manageTab;
+
+            // 1. РЕЖИМЫ И ТРЕБОВАНИЯ (построчно)
+            if (t === 'modes') {
+                c.innerHTML = ['survival', 'anarchy'].map(key => {
+                    const m = state.config.modes[key];
+                    return `
+                        <div class="mb-6 last:mb-0 border border-xfBorder rounded p-4 bg-[#1b1e24] space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-xfBorder pb-2">
+                                <span class="font-bold text-xfText">${escapeHtml(m.name)}</span>
+                                <div class="flex items-center gap-3">
+                                    <label class="flex items-center gap-1.5 text-xs text-xfMuted">
+                                        Мин. возраст:
+                                        <input type="number" value="${m.minAge}" onchange="updateModeAge('${key}', this.value)" class="xf-input w-16 py-1">
+                                    </label>
+                                    <button onclick="toggleModeOpen('${key}')" class="xf-btn ${m.isOpen ? 'xf-btn-success' : 'xf-btn-danger'} text-xs">
+                                        ${m.isOpen ? 'Статус: ОТКРЫТ (закрыть)' : 'Статус: ЗАКРЫТ (открыть)'}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                ${(m.requirements || []).map((r, i) => `
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs text-xfMuted w-5 text-right">${i + 1}.</span>
+                                        <input type="text" id="req-${key}-${i}" value="${escapeHtml(r)}" class="xf-input py-1.5">
+                                        <button onclick="saveReq('${key}', ${i})" class="xf-btn xf-btn-primary text-xs shrink-0">Сохранить</button>
+                                        <button onclick="deleteReq('${key}', ${i})" class="xf-btn xf-btn-danger text-xs shrink-0">Удалить</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="flex items-center gap-2 pt-2 border-t border-xfBorder">
+                                <input type="text" id="req-new-${key}" class="xf-input py-1.5" placeholder="Новое требование...">
+                                <button onclick="addReq('${key}')" class="xf-btn xf-btn-amber text-xs shrink-0">+ Добавить пункт</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 2. ПОЛЯ АНКЕТЫ (динамический построчный конструктор)
+            else if (t === 'fields') {
+                const fields = state.config.formFields || [];
+                c.innerHTML = `
+                    <div class="space-y-2.5 mb-4">
+                        ${fields.map((f, i) => `
+                            <div class="p-3 rounded bg-[#1b1e24] border border-xfBorder grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                <input type="text" id="fld-label-${i}" value="${escapeHtml(f.label)}" class="xf-input md:col-span-3 py-1.5" placeholder="Название">
+                                <input type="text" id="fld-ph-${i}" value="${escapeHtml(f.placeholder || '')}" class="xf-input md:col-span-3 py-1.5" placeholder="Placeholder">
+                                <select id="fld-type-${i}" class="xf-select md:col-span-2 py-1.5">
+                                    <option value="text" ${f.type === 'text' ? 'selected' : ''}>text</option>
+                                    <option value="number" ${f.type === 'number' ? 'selected' : ''}>number</option>
+                                    <option value="textarea" ${f.type === 'textarea' ? 'selected' : ''}>textarea</option>
+                                    <option value="select" ${f.type === 'select' ? 'selected' : ''}>select</option>
+                                </select>
+                                <label class="md:col-span-1 flex items-center gap-1 text-xs text-xfMuted cursor-pointer">
+                                    <input type="checkbox" id="fld-req-${i}" ${f.required ? 'checked' : ''}> Обяз.
+                                </label>
+                                <div class="md:col-span-3 flex items-center justify-end gap-1">
+                                    <button onclick="moveField(${i}, -1)" class="xf-btn text-xs px-2" ${i === 0 ? 'disabled' : ''}>↑</button>
+                                    <button onclick="moveField(${i}, 1)" class="xf-btn text-xs px-2" ${i === fields.length - 1 ? 'disabled' : ''}>↓</button>
+                                    <button onclick="saveField(${i})" class="xf-btn xf-btn-primary text-xs px-2.5">Сохр.</button>
+                                    <button onclick="deleteField(${i})" class="xf-btn xf-btn-danger text-xs px-2">Уд.</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="p-3 rounded bg-[#17191d] border border-xfBorder grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                        <input type="text" id="fld-new-label" class="xf-input md:col-span-3 py-1.5" placeholder="Новое поле (название)">
+                        <input type="text" id="fld-new-ph" class="xf-input md:col-span-3 py-1.5" placeholder="Placeholder">
+                        <select id="fld-new-type" class="xf-select md:col-span-2 py-1.5">
+                            <option value="text">text</option>
+                            <option value="number">number</option>
+                            <option value="textarea">textarea</option>
+                            <option value="select">select</option>
+                        </select>
+                        <label class="md:col-span-1 flex items-center gap-1 text-xs text-xfMuted cursor-pointer">
+                            <input type="checkbox" id="fld-new-req" checked> Обяз.
+                        </label>
+                        <button onclick="addField()" class="xf-btn xf-btn-amber text-xs md:col-span-3">+ Добавить поле</button>
+                    </div>
+                `;
+            }
+
+            // 3. ПРАВИЛА (построчно)
+            else if (t === 'rules') {
+                c.innerHTML = ['server', 'site'].map(cat => {
+                    const list = state.config.rules[cat] || [];
+                    const title = cat === 'server' ? 'Правила сервера' : 'Правила сайта / анкеты';
+                    return `
+                        <div class="mb-6 last:mb-0 border border-xfBorder rounded p-4 bg-[#1b1e24] space-y-2.5">
+                            <div class="font-bold text-xfText border-b border-xfBorder pb-2">${title}</div>
+                            ${list.map((r, i) => `
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                    <input type="text" id="rl-code-${cat}-${i}" value="${escapeHtml(r.code)}" class="xf-input md:col-span-1 py-1.5" placeholder="№">
+                                    <input type="text" id="rl-text-${cat}-${i}" value="${escapeHtml(r.text)}" class="xf-input md:col-span-6 py-1.5" placeholder="Текст правила">
+                                    <input type="text" id="rl-pun-${cat}-${i}" value="${escapeHtml(r.punishment || '')}" class="xf-input md:col-span-3 py-1.5" placeholder="Наказание">
+                                    <div class="md:col-span-2 flex gap-1 justify-end">
+                                        <button onclick="saveRule('${cat}', ${i})" class="xf-btn xf-btn-primary text-xs px-2.5">Сохр.</button>
+                                        <button onclick="deleteRule('${cat}', ${i})" class="xf-btn xf-btn-danger text-xs px-2">Уд.</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center pt-2 border-t border-xfBorder">
+                                <input type="text" id="rl-new-code-${cat}" class="xf-input md:col-span-1 py-1.5" placeholder="№">
+                                <input type="text" id="rl-new-text-${cat}" class="xf-input md:col-span-6 py-1.5" placeholder="Текст нового правила...">
+                                <input type="text" id="rl-new-pun-${cat}" class="xf-input md:col-span-3 py-1.5" placeholder="Наказание / прим.">
+                                <button onclick="addRule('${cat}')" class="xf-btn xf-btn-amber text-xs md:col-span-2">+ Добавить</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 4. СОСТАВ ПРОЕКТА (построчно)
+            else if (t === 'roster') {
+                const list = state.config.staffRoster || [];
+                c.innerHTML = `
+                    <div class="space-y-2 mb-4">
+                        ${list.map((m, i) => `
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                <select id="rst-role-${i}" class="xf-select sm:col-span-4 py-1.5">
+                                    <option value="head_helper" ${m.role === 'head_helper' ? 'selected' : ''}>Гл. Хелпер</option>
+                                    <option value="sr_helper" ${m.role === 'sr_helper' ? 'selected' : ''}>Ст. Хелпер</option>
+                                    <option value="helper" ${m.role === 'helper' ? 'selected' : ''}>Хелпер</option>
+                                </select>
+                                <input type="text" id="rst-nick-${i}" value="${escapeHtml(m.nick)}" class="xf-input sm:col-span-5 py-1.5" placeholder="Ник">
+                                <div class="sm:col-span-3 flex gap-1 justify-end">
+                                    <button onclick="saveRoster(${i})" class="xf-btn xf-btn-primary text-xs">Сохранить</button>
+                                    <button onclick="deleteRoster(${i})" class="xf-btn xf-btn-danger text-xs">Удалить</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center pt-3 border-t border-xfBorder">
+                        <select id="rst-new-role" class="xf-select sm:col-span-4 py-1.5">
+                            <option value="head_helper">Гл. Хелпер</option>
+                            <option value="sr_helper">Ст. Хелпер</option>
+                            <option value="helper" selected>Хелпер</option>
+                        </select>
+                        <input type="text" id="rst-new-nick" class="xf-input sm:col-span-5 py-1.5" placeholder="Ник нового сотрудника">
+                        <button onclick="addRoster()" class="xf-btn xf-btn-amber text-xs sm:col-span-3">+ Добавить сотрудника</button>
+                    </div>
+                `;
+            }
+
+            // 5. АККАУНТЫ / РОЛИ (только Админ)
+            else if (t === 'accounts') {
+                c.innerHTML = `
+                    <div class="mb-4 p-3 rounded bg-[#1b1e24] border border-xfBorder grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <input type="email" id="acc-email" class="xf-input sm:col-span-5 py-1.5" placeholder="Email аккаунта хелпера">
+                        <select id="acc-role" class="xf-select sm:col-span-4 py-1.5">
+                            <option value="player">Игрок</option>
+                            <option value="helper">Хелпер</option>
+                            <option value="sr_helper">Ст. Хелпер</option>
+                            <option value="head_helper">Гл. Хелпер</option>
+                            <option value="admin">Админ сайта</option>
+                        </select>
+                        <button onclick="assignRoleByEmail()" class="xf-btn xf-btn-primary text-xs sm:col-span-3">Назначить роль</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="xf-table">
+                            <thead><tr><th>Email</th><th>Ник</th><th>Роль</th></tr></thead>
+                            <tbody>
+                                ${state.users.map(u => `
+                                    <tr>
+                                        <td class="text-xs">${escapeHtml(u.email)}</td>
+                                        <td class="text-xs">${escapeHtml(u.nickname || '—')}</td>
+                                        <td><span class="badge badge-blue">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span></td>
+                                    </tr>
+                                `).join('') || '<tr><td colspan="3" class="text-center text-xs text-xfMuted py-4">Нет пользователей</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+        }
+
+        // Действия CMS: Режимы и требования
+        window.toggleModeOpen = async (k) => { state.config.modes[k].isOpen = !state.config.modes[k].isOpen; await persistConfig(); renderManage(); toast('Статус набора изменён', 'success'); };
+        window.updateModeAge = async (k, v) => { state.config.modes[k].minAge = Number(v) || 15; await persistConfig(); toast('Возраст обновлён', 'success'); };
+        window.saveReq = async (k, i) => { state.config.modes[k].requirements[i] = document.getElementById(`req-${k}-${i}`).value.trim(); await persistConfig(); toast('Пункт сохранён', 'success'); };
+        window.deleteReq = async (k, i) => { state.config.modes[k].requirements.splice(i, 1); await persistConfig(); renderManage(); toast('Пункт удалён', 'info'); };
+        window.addReq = async (k) => {
+            const val = document.getElementById(`req-new-${k}`).value.trim();
+            if (!val) return;
+            state.config.modes[k].requirements.push(val);
+            await persistConfig(); renderManage(); toast('Пункт добавлен', 'success');
+        };
+
+        // Действия CMS: Поля анкеты
+        window.saveField = async (i) => {
+            const f = state.config.formFields[i];
+            f.label = document.getElementById(`fld-label-${i}`).value.trim();
+            f.placeholder = document.getElementById(`fld-ph-${i}`).value.trim();
+            f.type = document.getElementById(`fld-type-${i}`).value;
+            f.required = document.getElementById(`fld-req-${i}`).checked;
+            await persistConfig(); toast('Поле сохранено', 'success');
+        };
+        window.deleteField = async (i) => { state.config.formFields.splice(i, 1); await persistConfig(); renderManage(); toast('Поле удалено', 'info'); };
+        window.moveField = async (i, dir) => {
+            const arr = state.config.formFields;
+            const j = i + dir;
+            if (j < 0 || j >= arr.length) return;
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+            await persistConfig(); renderManage();
+        };
+        window.addField = async () => {
+            const label = document.getElementById('fld-new-label').value.trim();
+            if (!label) return;
+            state.config.formFields.push({
+                id: 'f_' + Date.now(),
+                label,
+                placeholder: document.getElementById('fld-new-ph').value.trim(),
+                type: document.getElementById('fld-new-type').value,
+                required: document.getElementById('fld-new-req').checked
+            });
+            await persistConfig(); renderManage(); toast('Поле добавлено', 'success');
+        };
+
+        // Действия CMS: Правила
+        window.saveRule = async (cat, i) => {
+            state.config.rules[cat][i] = {
+                code: document.getElementById(`rl-code-${cat}-${i}`).value.trim(),
+                text: document.getElementById(`rl-text-${cat}-${i}`).value.trim(),
+                punishment: document.getElementById(`rl-pun-${cat}-${i}`).value.trim()
+            };
+            await persistConfig(); toast('Правило сохранено', 'success');
+        };
+        window.deleteRule = async (cat, i) => { state.config.rules[cat].splice(i, 1); await persistConfig(); renderManage(); toast('Правило удалено', 'info'); };
+        window.addRule = async (cat) => {
+            const code = document.getElementById(`rl-new-code-${cat}`).value.trim();
+            const text = document.getElementById(`rl-new-text-${cat}`).value.trim();
+            const punishment = document.getElementById(`rl-new-pun-${cat}`).value.trim() || '—';
+            if (!code || !text) return toast('Укажите номер и текст правила', 'error');
+            state.config.rules[cat].push({ code, text, punishment });
+            await persistConfig(); renderManage(); toast('Правило добавлено', 'success');
+        };
+
+        // Действия CMS: Состав
+        window.saveRoster = async (i) => {
+            state.config.staffRoster[i] = {
+                role: document.getElementById(`rst-role-${i}`).value,
+                nick: document.getElementById(`rst-nick-${i}`).value.trim()
+            };
+            await persistConfig(); toast('Сотрудник сохранён', 'success');
+        };
+        window.deleteRoster = async (i) => { state.config.staffRoster.splice(i, 1); await persistConfig(); renderManage(); toast('Сотрудник удалён', 'info'); };
+        window.addRoster = async () => {
+            const nick = document.getElementById('rst-new-nick').value.trim();
+            if (!nick) return;
+            state.config.staffRoster.push({ role: document.getElementById('rst-new-role').value, nick });
+            await persistConfig(); renderManage(); toast('Сотрудник добавлен', 'success');
+        };
+
+        // Действия CMS: Аккаунты / Роли
+        window.assignRoleByEmail = async () => {
+            const email = document.getElementById('acc-email').value.trim().toLowerCase();
+            const role = document.getElementById('acc-role').value;
+            if (!email) return toast('Введите email', 'error');
+            const found = state.users.find(u => (u.email || '').toLowerCase() === email);
+            if (!found) return toast('Аккаунт с таким email не найден в базе', 'error');
+            found.role = role;
+            if (useFirebase && db) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', found.id || found.uid), { role });
+            } else {
+                saveLocal();
+                renderManage();
+            }
+            toast(`Роль "${ROLE_LABELS[role]}" назначена для ${email}`, 'success');
+        };
+
+        bootstrap();
+    </script>
+</body>
+</html>
