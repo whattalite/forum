@@ -1806,6 +1806,16 @@
         };
 
         // Действия CMS: Правила
+        window.saveRuleTitle = async (cat) => {
+            const val = document.getElementById(`rl-title-${cat}`).value.trim();
+            if (!val) return toast('Название раздела не может быть пустым', 'error');
+            if (!state.config.ruleTitles) state.config.ruleTitles = { ...DEFAULT_DATA.ruleTitles };
+            state.config.ruleTitles[cat] = val;
+            await persistConfig();
+            renderRules();
+            toast('Заголовок раздела сохранён', 'success');
+        };
+
         window.addRuleCategory = async () => {
             const inp = document.getElementById('rl-new-cat-title');
             const title = inp.value.trim();
@@ -1840,16 +1850,7 @@
             renderManage();
             toast('Раздел удалён', 'info');
         };
-        
-        window.saveRuleTitle = async (cat) => {
-            const val = document.getElementById(`rl-title-${cat}`).value.trim();
-            if (!val) return toast('Название раздела не может быть пустым', 'error');
-            if (!state.config.ruleTitles) state.config.ruleTitles = { ...DEFAULT_DATA.ruleTitles };
-            state.config.ruleTitles[cat] = val;
-            await persistConfig();
-            renderRules();
-            toast('Заголовок раздела сохранён', 'success');
-        };
+
         window.saveRule = async (cat, i) => {
             state.config.rules[cat][i] = {
                 code: document.getElementById(`rl-code-${cat}-${i}`).value.trim(),
