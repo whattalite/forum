@@ -438,6 +438,7 @@
                     <button id="nav-staff" onclick="navigate('staff')" data-nav="staff" class="nav-link hidden text-xfAmber">
                         Панель хелперов <span id="nav-pending-count" class="ml-1 badge badge-pending hidden">0</span>
                     </button>
+                    <button id="nav-bans" onclick="navigate('bans')" data-nav="bans" class="nav-link hidden text-[#f09aa0]">Наказания</button>
                     <button id="nav-manage" onclick="navigate('manage')" data-nav="manage" class="nav-link hidden text-[#7fb2e6]">Управление</button>
                 </nav>
             </div>
@@ -452,12 +453,14 @@
             <button onclick="navigate('my-apps'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Мои анкеты</button>
             <button id="m-nav-messages" onclick="navigate('messages'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">ЛС от сайта</button>
             <button id="m-nav-staff" onclick="navigate('staff'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-xfAmber hover:bg-xfHover rounded">Панель хелперов</button>
+            <button id="m-nav-bans" onclick="navigate('bans'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-[#f09aa0] hover:bg-xfHover rounded">Наказания</button>
             <button id="m-nav-manage" onclick="navigate('manage'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-[#7fb2e6] hover:bg-xfHover rounded">Управление</button>
         </div>
     </header>
 
     <!-- Основной контент -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+        <div id="global-ban-banner" class="hidden xf-card border-[#7a3940] bg-[#3a2326]/95 p-3 mb-4 text-xs text-[#f39ea4]"></div>
 
         <!-- 1. ГЛАВНАЯ / НАБОР -->
         <section id="view-home" class="view-section space-y-5">
@@ -606,6 +609,11 @@
                     <div class="py-12 text-center text-sm text-xfMuted">Выберите анкету из списка слева</div>
                 </div>
             </div>
+        </section>
+
+        <section id="view-bans" class="view-section hidden space-y-4">
+            <h2 class="text-lg font-bold text-xfText">Управление наказаниями</h2>
+            <div id="bans-panel-content" class="space-y-4"></div>
         </section>
 
         <!-- 8. УПРАВЛЕНИЕ (CMS с построчными редакторами) -->
@@ -998,16 +1006,48 @@
             return null;
         }
 
-        window.issueAppBan = async (uid, scope, days, reason) => {
+        function renderGlobalBanBanner() {
+            const el = document.getElementById('global-ban-banner');
+            if (!el) return;
+            if (!state.currentUser) {
+                el.classList.add('hidden');
+                return;
+            }
+            const ban = getActiveBan(state.currentUser.uid, 'all')
+                    || getActiveBan(state.currentUser.uid, 'survival')
+                    || getActiveBan(state.currentUser.uid, 'anarchy');
+            if (!ban) {
+                el.classList.add('hidden');
+                return;
+            }
+            const scopeName = ban.scope === 'all' ? 'все ветки заявок' : (state.config.modes[ban.scope]?.name || ban.scope);
+            const till = ban.permanent ? 'навсегда' : `до ${fmtDate(ban.until)}`;
+            el.classList.remove('hidden');
+            el.innerHTML = `⛔ <b>У вас активная блокировка подачи анкет</b> (${escapeHtml(scopeName)}, ${till}). Причина: ${escapeHtml(ban.reason || '—')}`;
+        }
+
+        window.issueAppBan = async (uid, scope, durationVal, reason, customHours = 0) => {
             if (!isSeniorOrHigher()) return toast('Недостаточно прав для выдачи наказания', 'error');
             const target = state.users.find(x => x.uid === uid || x.id === uid);
             if (!target) return toast('Пользователь не найден', 'error');
 
             const bans = { ...(target.bans || {}) };
-            const permanent = days === 'perm';
+            let permanent = durationVal === 'perm';
+            let until = null;
+
+            if (!permanent) {
+                if (durationVal === 'custom') {
+                    const hrs = Number(customHours);
+                    if (!hrs || hrs <= 0) return toast('Укажите корректное время в часах', 'error');
+                    until = Date.now() + hrs * 3600000;
+                } else {
+                    until = Date.now() + Number(durationVal) * 86400000;
+                }
+            }
+
             bans[scope] = {
                 permanent,
-                until: permanent ? null : Date.now() + Number(days) * 86400000,
+                until,
                 reason: reason?.trim() || 'Нарушение правил подачи анкет',
                 by: state.currentUser.nickname,
                 createdAt: Date.now()
@@ -1016,13 +1056,115 @@
 
             if (useFirebase && db) {
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', target.id || target.uid), { bans });
-            } else {
-                saveLocal();
             }
-            const scopeName = scope === 'all' ? 'все режимы' : (state.config.modes[scope]?.name || scope);
+            const scopeName = scope === 'all' ? 'все ветки' : (state.config.modes[scope]?.name || scope);
             toast(`Блокировка выдана (${scopeName})`, 'success');
+            renderGlobalBanBanner();
+            if (state.activeView === 'apply') renderApply();
             if (state.selectedAppId) renderStaffDetail(state.selectedAppId);
+            if (state.activeView === 'bans') renderBansPanel();
         };
+
+        window.submitCustomBan = async (e) => {
+            e.preventDefault();
+            const uid = document.getElementById('bp-user').value;
+            const scope = document.getElementById('bp-scope').value;
+            const dur = document.getElementById('bp-dur').value;
+            const customUnit = document.getElementById('bp-custom-unit').value;
+            const customVal = Number(document.getElementById('bp-custom-val').value || 0);
+            const customHours = customUnit === 'days' ? customVal * 24 : customVal;
+
+            const presetReason = document.getElementById('bp-reason-preset').value;
+            const customReason = document.getElementById('bp-reason-custom').value.trim();
+            const reason = presetReason === 'custom' ? customReason : presetReason;
+
+            await issueAppBan(uid, scope, dur, reason, customHours);
+            e.target.reset();
+            document.getElementById('bp-custom-dur-wrap').classList.add('hidden');
+            document.getElementById('bp-reason-custom').classList.add('hidden');
+        };
+
+        function renderBansPanel() {
+            const el = document.getElementById('bans-panel-content');
+            if (!el || !isSeniorOrHigher()) return;
+
+            const userOpts = state.users.map(u =>
+                `<option value="${escapeHtml(u.uid || u.id)}">${escapeHtml(u.nickname || u.email)} (${escapeHtml(u.email)})</option>`
+            ).join('');
+
+            const activeRows = [];
+            const now = Date.now();
+            state.users.forEach(u => {
+                Object.entries(u.bans || {}).forEach(([scope, b]) => {
+                    if (!b.permanent && (!b.until || b.until <= now)) return;
+                    const scopeLabel = scope === 'all' ? 'Все ветки' : (state.config.modes[scope]?.name || scope);
+                    const till = b.permanent ? 'Навсегда' : `до ${fmtDate(b.until)}`;
+                    activeRows.push(`
+                        <tr>
+                            <td class="text-xs font-semibold">${escapeHtml(u.nickname || u.email)}</td>
+                            <td class="text-xs">${escapeHtml(scopeLabel)}</td>
+                            <td class="text-xs">${escapeHtml(till)}</td>
+                            <td class="text-xs">${escapeHtml(b.reason || '—')}</td>
+                            <td class="text-xs text-xfMuted">${escapeHtml(b.by || '—')}</td>
+                            <td class="text-right">
+                                <button type="button" data-uid="${escapeHtml(u.uid || u.id)}" data-scope="${escapeHtml(scope)}" onclick="removeAppBan(this.dataset.uid, this.dataset.scope)" class="xf-btn xf-btn-danger text-[11px] py-1 px-2">Снять</button>
+                            </td>
+                        </tr>
+                    `);
+                });
+            });
+
+            el.innerHTML = `
+                <form onsubmit="submitCustomBan(event)" class="xf-card p-4 space-y-3">
+                    <div class="text-xs font-semibold uppercase text-[#f09aa0]">Выдать блокировку подачи анкет</div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                        <select id="bp-user" required class="xf-select text-xs">${userOpts}</select>
+                        <select id="bp-scope" class="xf-select text-xs">
+                            <option value="all">Все ветки</option>
+                            <option value="survival">Гриф / Выживание</option>
+                            <option value="anarchy">Анархия</option>
+                        </select>
+                        <select id="bp-dur" class="xf-select text-xs" onchange="document.getElementById('bp-custom-dur-wrap').classList.toggle('hidden', this.value !== 'custom')">
+                            <option value="1">На 1 день</option>
+                            <option value="7">На 7 дней</option>
+                            <option value="30">На 30 дней</option>
+                            <option value="perm">Навсегда</option>
+                            <option value="custom">Своё время...</option>
+                        </select>
+                    </div>
+                    <div id="bp-custom-dur-wrap" class="hidden flex gap-2">
+                        <input type="number" min="1" id="bp-custom-val" class="xf-input text-xs" placeholder="Введите число (например: 12)">
+                        <select id="bp-custom-unit" class="xf-select text-xs w-36">
+                            <option value="hours">Часов</option>
+                            <option value="days">Дней</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <select id="bp-reason-preset" class="xf-select text-xs" onchange="document.getElementById('bp-reason-custom').classList.toggle('hidden', this.value !== 'custom')">
+                            <option value="Спам заявками">Спам заявками</option>
+                            <option value="Неадекватная / шуточная анкета">Неадекватная / шуточная анкета</option>
+                            <option value="Ложные данные / обман администрации">Ложные данные / обман администрации</option>
+                            <option value="Нарушение правил сервера">Нарушение правил сервера</option>
+                            <option value="custom">Своя причина...</option>
+                        </select>
+                        <input type="text" id="bp-reason-custom" class="xf-input text-xs hidden" placeholder="Введите свою причину...">
+                    </div>
+                    <button type="submit" class="xf-btn xf-btn-danger text-xs">Выдать блокировку</button>
+                </form>
+
+                <div class="xf-card overflow-x-auto">
+                    <div class="xf-card-header text-xs uppercase text-xfMuted">Активные блокировки (${activeRows.length})</div>
+                    <table class="xf-table">
+                        <thead>
+                            <tr><th>Пользователь</th><th>Ветка</th><th>Срок</th><th>Причина</th><th>Выдал</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            ${activeRows.length ? activeRows.join('') : '<tr><td colspan="6" class="text-center text-xs text-xfMuted py-6">Активных блокировок нет.</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
 
         window.removeAppBan = async (uid, scope) => {
             if (!isSeniorOrHigher()) return toast('Недостаточно прав для снятия наказания', 'error');
@@ -1046,6 +1188,7 @@
         // ============================================================
         window.navigate = function(view) {
             if (view === 'staff' && !isStaff()) return toast('Доступ только для персонала', 'error');
+            if (view === 'bans' && !isSeniorOrHigher()) return toast('Доступ только для Ст. Хелпера, Гл. Хелпера и Админа', 'error');
             if (view === 'manage' && !isHeadOrAdmin()) return toast('Доступ только для Гл. Хелпера и Админа', 'error');
             state.activeView = view;
             document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
@@ -1089,6 +1232,11 @@
             document.getElementById('nav-manage').classList.toggle('hidden', !showManage);
             document.getElementById('m-nav-manage').classList.toggle('hidden', !showManage);
             document.getElementById('manage-tab-accounts').classList.toggle('hidden', !isAdmin());
+
+            const showBans = isSeniorOrHigher();
+            document.getElementById('nav-bans')?.classList.toggle('hidden', !showBans);
+            document.getElementById('m-nav-bans')?.classList.toggle('hidden', !showBans);
+            renderGlobalBanBanner();
 
             const pending = state.applications.filter(a => a.status === 'pending').length;
             const badge = document.getElementById('nav-pending-count');
@@ -1233,7 +1381,19 @@
             renderMyApps();
             renderMessages();
             renderStaffPanel();
+            renderGlobalBanBanner();
+            if (state.activeView === 'bans') renderBansPanel();
             if (state.activeView === 'manage') renderManage();
+        }
+
+        const WEEKLY_LIMIT_MS = 7 * 86400000;
+
+        function getLastWeeklyApp(uid) {
+            const since = Date.now() - WEEKLY_LIMIT_MS;
+            const recent = state.applications
+                .filter(a => a.authorUid === uid && (a.createdAt || 0) > since)
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            return recent[0] || null;
         }
 
         function renderHome() {
@@ -1387,27 +1547,80 @@
             renderMessages();
         };
 
+        window.replyToSiteMessage = async (e, toUid) => {
+            e.preventDefault();
+            const inp = document.getElementById('dm-reply-input');
+            const text = inp.value.trim();
+            if (!text || !state.currentUser) return;
+
+            // Разрешаем отвечать игроку только если ему уже писал сайт
+            const hasIncoming = state.messages.some(m => m.toUid === state.currentUser.uid && m.fromRole !== 'player');
+            if (!hasIncoming && !isSeniorOrHigher()) {
+                return toast('Вы можете написать в ЛС только после сообщения от администрации', 'error');
+            }
+
+            const msg = {
+                toUid: isSeniorOrHigher() ? toUid : 'staff',
+                ownerUid: isSeniorOrHigher() ? toUid : state.currentUser.uid,
+                fromUid: state.currentUser.uid,
+                fromTitle: isSeniorOrHigher() ? 'Администрация MasedWorld' : `Игрок: ${state.currentUser.nickname}`,
+                fromNick: state.currentUser.nickname,
+                fromRole: state.currentUser.role,
+                text,
+                read: false,
+                createdAt: Date.now()
+            };
+
+            if (useFirebase && db) {
+                await addDoc(msgsCol(), msg);
+            }
+            inp.value = '';
+            toast('Ответ отправлен', 'success');
+        };
+
         function renderMessages() {
             const el = document.getElementById('messages-list');
             if (!state.currentUser) {
                 el.innerHTML = '<div class="xf-card p-6 text-center text-sm text-xfMuted">Войдите в аккаунт, чтобы видеть сообщения.</div>';
                 return;
             }
-            const mine = state.messages.filter(m => m.toUid === state.currentUser.uid);
-            el.innerHTML = mine.length
-                ? mine.map(m => `
-                    <div onclick="markMsgRead('${m.id}')" class="xf-card p-4 space-y-2 cursor-pointer ${m.read ? '' : 'border-[#4d88c4]'}">
-                        <div class="flex items-center justify-between gap-2 text-xs">
-                            <span class="font-semibold text-xfAmber">${escapeHtml(m.fromTitle)}</span>
-                            <div class="flex items-center gap-2">
-                                ${m.read ? '' : '<span class="badge badge-blue">Новое</span>'}
-                                <span class="text-xfMuted">${fmtDate(m.createdAt)}</span>
+
+            const mine = state.messages.filter(m =>
+                m.toUid === state.currentUser.uid ||
+                m.fromUid === state.currentUser.uid ||
+                (isSeniorOrHigher() && m.toUid === 'staff')
+            );
+
+            const canPlayerReply = state.messages.some(m => m.toUid === state.currentUser.uid && m.fromRole !== 'player');
+            const listHtml = mine.length
+                ? mine.map(m => {
+                    const isStaffMsg = m.fromRole !== 'player';
+                    const unread = m.toUid === state.currentUser.uid && !m.read;
+                    return `
+                        <div data-id="${escapeHtml(m.id)}" onclick="markMsgRead(this.dataset.id)" class="xf-card p-4 space-y-2 cursor-pointer ${unread ? 'border-[#4d88c4]' : ''}">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="font-semibold ${isStaffMsg ? 'text-xfAmber' : 'text-[#7fb2e6]'}">${escapeHtml(m.fromTitle)}</span>
+                                <div class="flex items-center gap-2">
+                                    ${unread ? '<span class="badge badge-blue">Новое</span>' : ''}
+                                    <span class="text-xfMuted">${fmtDate(m.createdAt)}</span>
+                                </div>
                             </div>
+                            <div class="text-sm text-xfText whitespace-pre-wrap">${escapeHtml(m.text)}</div>
                         </div>
-                        <div class="text-sm text-xfText whitespace-pre-wrap">${escapeHtml(m.text)}</div>
-                    </div>
-                `).join('')
+                    `;
+                }).join('')
                 : '<div class="xf-card p-6 text-center text-sm text-xfMuted">Входящих сообщений пока нет.</div>';
+
+            const replyBox = canPlayerReply
+                ? `
+                    <form onsubmit="replyToSiteMessage(event, 'staff')" class="xf-card p-3 flex gap-2">
+                        <input type="text" id="dm-reply-input" required class="xf-input" placeholder="Ответить администрации...">
+                        <button type="submit" class="xf-btn xf-btn-primary shrink-0">Отправить</button>
+                    </form>
+                `
+                : '';
+
+            el.innerHTML = `<div class="space-y-3">${listHtml}${replyBox}</div>`;
         }
 
         // ============================================================
@@ -1455,6 +1668,15 @@
                 const till = activeBan.permanent ? 'навсегда' : `до ${fmtDate(activeBan.until)}`;
                 closedBox.classList.remove('hidden');
                 closedBox.innerHTML = `Вам заблокирована подача анкет <b>${till}</b>. Причина: ${escapeHtml(activeBan.reason)}`;
+                formEl.classList.add('hidden');
+                return;
+            }
+
+            const lastApp = getLastWeeklyApp(u.uid);
+            if (lastApp) {
+                const nextAt = lastApp.createdAt + WEEKLY_LIMIT_MS;
+                closedBox.classList.remove('hidden');
+                closedBox.innerHTML = `Вы уже отправляли анкету на этой неделе (${fmtDate(lastApp.createdAt)}). Подать новую можно после <b>${fmtDate(nextAt)}</b>.`;
                 formEl.classList.add('hidden');
                 return;
             }
@@ -1528,6 +1750,11 @@
                 const till = ban.permanent ? 'навсегда' : `до ${fmtDate(ban.until)}`;
                 return toast(`Вам заблокирована подача анкет (${till}). Причина: ${ban.reason}`, 'error');
             }
+            const lastApp = getLastWeeklyApp(state.currentUser.uid);
+            if (lastApp) {
+                return toast(`Лимит: 1 анкета в неделю. Следующая доступна ${fmtDate(lastApp.createdAt + WEEKLY_LIMIT_MS)}`, 'error');
+            }
+
             const answers = {};
             (state.config.formFields || []).forEach(f => {
                 answers[f.id] = {
