@@ -1540,7 +1540,23 @@
             }).join('');
         }
 
-        // ЛС от сайта
+        // Определяет, к какому пользователю (диалогу) относится сообщение
+        function getMsgThreadUid(m) {
+            if (m.ownerUid) return m.ownerUid;
+            return m.toUid !== 'staff' ? m.toUid : m.fromUid;
+        }
+
+        // Сообщение от лица администрации, ТОЛЬКО если оно отправлено не пользователем в свой же диалог
+        function isStaffMsg(m) {
+            if (m.asStaff === true) return true;
+            if (m.asStaff === false) return false;
+            if (m.toUid === 'staff') return false;
+            const owner = getMsgThreadUid(m);
+            if (m.fromUid && owner && m.fromUid === owner) return false;
+            return true;
+        }
+
+        // Отправка ЛС из карточки анкеты (от лица администрации)
         window.sendSiteMessage = async (e, toUid, toNick, appIdRef) => {
             e.preventDefault();
             if (!isSeniorOrHigher()) return toast('Отправлять ЛС могут только Ст. Хелпер, Гл. Хелпер и Админ', 'error');
@@ -1556,6 +1572,7 @@
                 fromRole: state.currentUser.role,
                 fromNick: state.currentUser.nickname,
                 fromTitle: 'Администрация MasedWorld',
+                asStaff: true,
                 appId: appIdRef,
                 text,
                 read: false,
@@ -1567,54 +1584,57 @@
             }
             inp.value = '';
             state.selectedChatUid = toUid;
-            toast('Сообщение отправлено игроку в ЛС', 'success');
+            toast('Сообщение отправлено в ЛС', 'success');
+        };
+
+        // Удаление сообщения (только для Админа)
+        window.deleteSiteMessage = async (msgId) => {
+            if (!isAdmin()) return toast('Удалять сообщения может только Админ', 'error');
+            if (!confirm('Удалить это сообщение?')) return;
+            if (useFirebase && db) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', msgId));
+            } else {
+                state.messages = state.messages.filter(m => m.id !== msgId);
+                saveLocal();
+                renderMessages();
+            }
+            toast('Сообщение удалено', 'info');
         };
 
         // Выбор диалога (для персонала)
         window.selectChatThread = (uid) => {
             state.selectedChatUid = uid;
-            renderMessages();
-        };
-
-        window.markMsgRead = async (id) => {
-            const m = state.messages.find(x => x.id === id);
-            if (!m || m.read) return;
-            m.read = true;
-            if (useFirebase && db) {
-                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', id), { read: true });
-            } else {
-                saveLocal();
-            }
-            updateUnreadBadge();
-            renderMessages();
+            renderMessages(true);
         };
 
         // Отправка сообщения прямо из чата
         window.replyToSiteMessage = async (e, targetPlayerUid) => {
             e.preventDefault();
             const inp = document.getElementById('dm-reply-input');
-            const text = inp.value.trim();
+            const text = inp?.value.trim();
             if (!text || !state.currentUser) return;
 
-            const staff = isSeniorOrHigher();
-            if (!staff) {
+            // Если человек отвечает в СВОЙ собственный диалог — он всегда пишет как пользователь/игрок
+            const isReplyingAsStaff = isSeniorOrHigher() && targetPlayerUid !== state.currentUser.uid;
+            const threadUid = isReplyingAsStaff ? targetPlayerUid : state.currentUser.uid;
+
+            if (!isReplyingAsStaff) {
                 const hasIncoming = state.messages.some(m => getMsgThreadUid(m) === state.currentUser.uid && isStaffMsg(m));
                 if (!hasIncoming) {
                     return toast('Вы можете написать в ЛС только после сообщения от администрации', 'error');
                 }
             }
 
-            const threadUid = staff ? targetPlayerUid : state.currentUser.uid;
             const targetUser = state.users.find(u => (u.uid || u.id) === threadUid);
-
             const msg = {
-                toUid: staff ? threadUid : 'staff',
-                toNick: staff ? (targetUser?.nickname || 'Игрок') : 'Администрация MasedWorld',
+                toUid: isReplyingAsStaff ? threadUid : 'staff',
+                toNick: isReplyingAsStaff ? (targetUser?.nickname || 'Игрок') : 'Администрация MasedWorld',
                 ownerUid: threadUid,
                 fromUid: state.currentUser.uid,
-                fromRole: state.currentUser.role,
+                fromRole: isReplyingAsStaff ? state.currentUser.role : 'player',
                 fromNick: state.currentUser.nickname,
-                fromTitle: staff ? 'Администрация MasedWorld' : `Игрок: ${state.currentUser.nickname}`,
+                fromTitle: isReplyingAsStaff ? 'Администрация MasedWorld' : `Игрок: ${state.currentUser.nickname}`,
+                asStaff: isReplyingAsStaff,
                 text,
                 read: false,
                 createdAt: Date.now()
@@ -1624,24 +1644,14 @@
                 await addDoc(msgsCol(), msg);
             }
             inp.value = '';
-            renderMessages();
+            renderMessages(true);
         };
-
-        // Определяет, к какому игроку (диалогу) относится сообщение (совместимо со старыми сообщениями)
-        function getMsgThreadUid(m) {
-            if (m.ownerUid) return m.ownerUid;
-            return m.toUid !== 'staff' ? m.toUid : m.fromUid;
-        }
-
-        function isStaffMsg(m) {
-            if (m.fromRole) return m.fromRole !== 'player';
-            return m.toUid !== 'staff';
-        }
 
         function renderChatBubbles(msgs, viewerIsStaff) {
             if (!msgs.length) {
                 return '<div class="py-12 text-center text-xs text-xfMuted">Сообщений в этом диалоге пока нет.</div>';
             }
+            const canDelete = isAdmin();
             return msgs.map(m => {
                 const fromStaff = isStaffMsg(m);
                 const isMine = viewerIsStaff ? fromStaff : !fromStaff;
@@ -1663,7 +1673,10 @@
                         <div class="max-w-[82%] sm:max-w-[72%] border rounded-lg px-3 py-2 space-y-1 ${bubbleCls}">
                             <div class="flex items-center justify-between gap-3 text-[11px]">
                                 <span class="font-semibold ${fromStaff ? 'text-xfAmber' : 'text-[#7fb2e6]'}">${authorLabel}</span>
-                                <span class="text-xfMuted whitespace-nowrap">${fmtDate(m.createdAt)}</span>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-xfMuted whitespace-nowrap">${fmtDate(m.createdAt)}</span>
+                                    ${canDelete ? `<button type="button" data-id="${escapeHtml(m.id)}" onclick="deleteSiteMessage(this.dataset.id)" title="Удалить сообщение" class="text-[#f09aa0] hover:text-red-400 font-bold leading-none px-1">&times;</button>` : ''}
+                                </div>
                             </div>
                             <div class="text-sm whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div>
                         </div>
@@ -1672,7 +1685,7 @@
             }).join('');
         }
 
-        function renderMessages() {
+        function renderMessages(forceFocus = false) {
             const el = document.getElementById('messages-list');
             if (!el) return;
             if (!state.currentUser) {
@@ -1680,9 +1693,25 @@
                 return;
             }
 
+            // Сохраняем черновик и фокус инпута перед перерисовкой (из-за onSnapshot)
+            const prevInput = document.getElementById('dm-reply-input');
+            const prevVal = prevInput ? prevInput.value : '';
+            const wasFocused = forceFocus || (prevInput && document.activeElement === prevInput);
+            const prevSelStart = prevInput?.selectionStart ?? prevVal.length;
+
+            const restoreInput = () => {
+                const nextInput = document.getElementById('dm-reply-input');
+                if (!nextInput) return;
+                if (prevVal && !forceFocus) nextInput.value = prevVal;
+                if (wasFocused) {
+                    nextInput.focus();
+                    try { nextInput.setSelectionRange(prevSelStart, prevSelStart); } catch {}
+                }
+            };
+
             const viewerIsStaff = isSeniorOrHigher();
 
-            // Вид для обычного игрока / хелпера
+            // Вид для игрока / обычного хелпера
             if (!viewerIsStaff) {
                 const threadMsgs = state.messages
                     .filter(m => getMsgThreadUid(m) === state.currentUser.uid)
@@ -1710,6 +1739,7 @@
                 `;
                 const box = document.getElementById('chat-scroll-box');
                 if (box) box.scrollTop = box.scrollHeight;
+                restoreInput();
                 return;
             }
 
@@ -1726,7 +1756,7 @@
                 msgs.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
                 const last = msgs[msgs.length - 1];
                 const uObj = state.users.find(u => (u.uid || u.id) === uid);
-                const nick = uObj?.nickname || last?.toNick !== 'Администрация MasedWorld' && last?.toNick || last?.fromNick || 'Игрок';
+                const nick = uObj?.nickname || (last?.toNick && last.toNick !== 'Администрация MasedWorld' ? last.toNick : '') || last?.fromNick || 'Игрок';
                 return { uid, nick, msgs, last };
             }).sort((a, b) => (b.last?.createdAt || 0) - (a.last?.createdAt || 0));
 
@@ -1739,6 +1769,7 @@
                 state.selectedChatUid = threads[0].uid;
             }
             const active = threads.find(t => t.uid === state.selectedChatUid) || threads[0];
+            const isOwnThread = active.uid === state.currentUser.uid;
 
             el.innerHTML = `
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1747,7 +1778,7 @@
                         <div class="divide-y divide-[#2a2f38] overflow-y-auto flex-1">
                             ${threads.map(t => {
                                 const isActive = t.uid === active.uid;
-                                const preview = (isStaffMsg(t.last) ? 'Вы: ' : '') + (t.last?.text || '');
+                                const preview = (isStaffMsg(t.last) ? 'Адм: ' : `${t.nick}: `) + (t.last?.text || '');
                                 return `
                                     <div data-uid="${escapeHtml(t.uid)}" onclick="selectChatThread(this.dataset.uid)" class="p-3 cursor-pointer transition ${isActive ? 'bg-[#2a2f38] border-l-2 border-[#4d88c4]' : 'hover:bg-[#252931]'}">
                                         <div class="flex items-center justify-between gap-2 mb-0.5">
@@ -1763,14 +1794,14 @@
 
                     <div class="lg:col-span-8 xf-card flex flex-col h-[68vh] min-h-[420px]">
                         <div class="xf-card-header flex items-center justify-between text-sm">
-                            <span>Диалог с <b class="text-[#7fb2e6]">${escapeHtml(active.nick)}</b></span>
+                            <span>Диалог с <b class="text-[#7fb2e6]">${escapeHtml(active.nick)}</b>${isOwnThread ? ' <span class="text-xs text-xfMuted font-normal">(вы)</span>' : ''}</span>
                             <span class="text-xs font-normal text-xfMuted">${active.msgs.length} сообщ.</span>
                         </div>
                         <div id="chat-scroll-box" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#15181e]/70">
-                            ${renderChatBubbles(active.msgs, true)}
+                            ${renderChatBubbles(active.msgs, !isOwnThread)}
                         </div>
                         <form data-uid="${escapeHtml(active.uid)}" onsubmit="replyToSiteMessage(event, this.dataset.uid)" class="p-3 border-t border-xfBorder flex gap-2 bg-xfPanel/80 rounded-b-[6px]">
-                            <input type="text" id="dm-reply-input" required class="xf-input" placeholder="Ответить игроку от лица администрации..." autocomplete="off">
+                            <input type="text" id="dm-reply-input" required class="xf-input" placeholder="${isOwnThread ? 'Ответить администрации...' : 'Ответить игроку от лица администрации...'}" autocomplete="off">
                             <button type="submit" class="xf-btn xf-btn-primary shrink-0">Отправить</button>
                         </form>
                     </div>
@@ -1778,6 +1809,7 @@
             `;
             const box = document.getElementById('chat-scroll-box');
             if (box) box.scrollTop = box.scrollHeight;
+            restoreInput();
         }
 
         // ============================================================
