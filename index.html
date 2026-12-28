@@ -1031,6 +1031,15 @@
             const target = state.users.find(x => x.uid === uid || x.id === uid);
             if (!target) return toast('Пользователь не найден', 'error');
 
+            if ((target.uid || target.id) === state.currentUser.uid) {
+                return toast('Нельзя выдать блокировку самому себе', 'error');
+            }
+            const targetWeight = ROLE_WEIGHT[target.role || 'player'] ?? 0;
+            const myWeight = ROLE_WEIGHT[state.currentUser.role] ?? 0;
+            if (!isAdmin() && targetWeight >= myWeight) {
+                return toast('Нельзя заблокировать сотрудника равной или более высокой роли', 'error');
+            }
+
             const bans = { ...(target.bans || {}) };
             let permanent = durationVal === 'perm';
             let until = null;
@@ -1084,14 +1093,29 @@
             document.getElementById('bp-reason-custom').classList.add('hidden');
         };
 
+        const ROLE_WEIGHT = { player: 0, helper: 1, sr_helper: 2, head_helper: 3, admin: 4 };
+
         function renderBansPanel() {
             const el = document.getElementById('bans-panel-content');
             if (!el || !isSeniorOrHigher()) return;
-
-            const userOpts = state.users.map(u =>
-                `<option value="${escapeHtml(u.uid || u.id)}">${escapeHtml(u.nickname || u.email)} (${escapeHtml(u.email)})</option>`
-            ).join('');
-
+        
+            const myWeight = ROLE_WEIGHT[state.currentUser.role] ?? 0;
+            const myUid = state.currentUser.uid;
+        
+            // Показываем только тех, кто ниже по роли и не сам исполнитель, БЕЗ email
+            const targets = state.users.filter(u => {
+                const uid = u.uid || u.id;
+                const w = ROLE_WEIGHT[u.role || 'player'] ?? 0;
+                return uid !== myUid && (isAdmin() || w < myWeight);
+            });
+        
+            const userOpts = targets.length
+                ? targets.map(u => {
+                    const roleName = ROLE_LABELS[u.role] || 'Игрок';
+                    return `<option value="${escapeHtml(u.uid || u.id)}">${escapeHtml(u.nickname || 'Без ника')} — ${escapeHtml(roleName)}</option>`;
+                }).join('')
+                : '<option value="">Нет доступных пользователей</option>';
+        
             const activeRows = [];
             const now = Date.now();
             state.users.forEach(u => {
@@ -1101,7 +1125,7 @@
                     const till = b.permanent ? 'Навсегда' : `до ${fmtDate(b.until)}`;
                     activeRows.push(`
                         <tr>
-                            <td class="text-xs font-semibold">${escapeHtml(u.nickname || u.email)}</td>
+                            <td class="text-xs font-semibold">${escapeHtml(u.nickname || 'Без ника')}</td>
                             <td class="text-xs">${escapeHtml(scopeLabel)}</td>
                             <td class="text-xs">${escapeHtml(till)}</td>
                             <td class="text-xs">${escapeHtml(b.reason || '—')}</td>
@@ -1113,24 +1137,36 @@
                     `);
                 });
             });
-
+        
             el.innerHTML = `
                 <form onsubmit="submitCustomBan(event)" class="xf-card p-4 space-y-3">
-                    <div class="text-xs font-semibold uppercase text-[#f09aa0]">Выдать блокировку подачи анкет</div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-semibold uppercase text-[#f09aa0]">Выдать блокировку подачи анкет</span>
+                        <span class="text-xs text-xfMuted">Исполнитель: <b class="text-xfText">${escapeHtml(state.currentUser.nickname)}</b></span>
+                    </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                        <select id="bp-user" required class="xf-select text-xs">${userOpts}</select>
-                        <select id="bp-scope" class="xf-select text-xs">
-                            <option value="all">Все ветки</option>
-                            <option value="survival">Гриф / Выживание</option>
-                            <option value="anarchy">Анархия</option>
-                        </select>
-                        <select id="bp-dur" class="xf-select text-xs" onchange="document.getElementById('bp-custom-dur-wrap').classList.toggle('hidden', this.value !== 'custom')">
-                            <option value="1">На 1 день</option>
-                            <option value="7">На 7 дней</option>
-                            <option value="30">На 30 дней</option>
-                            <option value="perm">Навсегда</option>
-                            <option value="custom">Своё время...</option>
-                        </select>
+                        <div>
+                            <label class="block text-[11px] text-xfMuted mb-1">Кому выдать блокировку</label>
+                            <select id="bp-user" required class="xf-select text-xs" ${targets.length ? '' : 'disabled'}>${userOpts}</select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-xfMuted mb-1">Ветка</label>
+                            <select id="bp-scope" class="xf-select text-xs">
+                                <option value="all">Все ветки</option>
+                                <option value="survival">Гриф / Выживание</option>
+                                <option value="anarchy">Анархия</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-xfMuted mb-1">Срок</label>
+                            <select id="bp-dur" class="xf-select text-xs" onchange="document.getElementById('bp-custom-dur-wrap').classList.toggle('hidden', this.value !== 'custom')">
+                                <option value="1">На 1 день</option>
+                                <option value="7">На 7 дней</option>
+                                <option value="30">На 30 дней</option>
+                                <option value="perm">Навсегда</option>
+                                <option value="custom">Своё время...</option>
+                            </select>
+                        </div>
                     </div>
                     <div id="bp-custom-dur-wrap" class="hidden flex gap-2">
                         <input type="number" min="1" id="bp-custom-val" class="xf-input text-xs" placeholder="Введите число (например: 12)">
@@ -1149,9 +1185,9 @@
                         </select>
                         <input type="text" id="bp-reason-custom" class="xf-input text-xs hidden" placeholder="Введите свою причину...">
                     </div>
-                    <button type="submit" class="xf-btn xf-btn-danger text-xs">Выдать блокировку</button>
+                    <button type="submit" class="xf-btn xf-btn-danger text-xs" ${targets.length ? '' : 'disabled'}>Выдать блокировку</button>
                 </form>
-
+        
                 <div class="xf-card overflow-x-auto">
                     <div class="xf-card-header text-xs uppercase text-xfMuted">Активные блокировки (${activeRows.length})</div>
                     <table class="xf-table">
