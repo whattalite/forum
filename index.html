@@ -424,7 +424,7 @@
         </div>
 
         <!-- Полоса вкладок (XenForo style) -->
-        <div class="bg-[#1b1e24] border-t border-xfBorder">
+        <div class="bg-[#1b1e24]/90 border-t border-xfBorder">
             <div class="max-w-7xl mx-auto px-4">
                 <nav id="main-nav" class="hidden lg:flex items-center gap-1 overflow-x-auto">
                     <button onclick="navigate('home')" data-nav="home" class="nav-link active">Главная / Набор</button>
@@ -432,6 +432,9 @@
                     <button onclick="navigate('apply')" data-nav="apply" class="nav-link">Подать анкету</button>
                     <button onclick="navigate('roster')" data-nav="roster" class="nav-link">Персонал проекта</button>
                     <button onclick="navigate('my-apps')" data-nav="my-apps" class="nav-link">Мои анкеты</button>
+                    <button id="nav-messages" onclick="navigate('messages')" data-nav="messages" class="nav-link hidden">
+                        ЛС от сайта <span id="nav-unread-count" class="ml-1 badge badge-blue hidden">0</span>
+                    </button>
                     <button id="nav-staff" onclick="navigate('staff')" data-nav="staff" class="nav-link hidden text-xfAmber">
                         Панель хелперов <span id="nav-pending-count" class="ml-1 badge badge-pending hidden">0</span>
                     </button>
@@ -447,6 +450,7 @@
             <button onclick="navigate('apply'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Подать анкету</button>
             <button onclick="navigate('roster'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Персонал проекта</button>
             <button onclick="navigate('my-apps'); toggleMobileNav();" class="block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">Мои анкеты</button>
+            <button id="m-nav-messages" onclick="navigate('messages'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-xfText hover:bg-xfHover rounded">ЛС от сайта</button>
             <button id="m-nav-staff" onclick="navigate('staff'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-xfAmber hover:bg-xfHover rounded">Панель хелперов</button>
             <button id="m-nav-manage" onclick="navigate('manage'); toggleMobileNav();" class="hidden block w-full text-left py-2 px-2 text-sm text-[#7fb2e6] hover:bg-xfHover rounded">Управление</button>
         </div>
@@ -476,7 +480,7 @@
                 <div class="xf-card-header">Важная информация</div>
                 <div class="p-4 space-y-2 text-xs text-xfMuted">
                     <p><strong class="text-xfText">Репутация:</strong> При рассмотрении анкеты учитывается ваша история наказаний и поведение на сервере. Ложная или преувеличенная информация ведёт к отказу без возможности повторной подачи.</p>
-                    <p><strong class="text-xfAmber">Безопасность:</strong> Если ваша кандидатура будет одобрена — вам напишут от имени официального сообщества проекта. Администрация никогда не просит пароли или чеки с личных страниц.</p>
+                    <p><strong class="text-xfAmber">Безопасность:</strong> Если ваша кандидатура будет одобрена — вам напишут от имени официального сообщества проекта или в ЛС от лица сайта. Администрация никогда не просит пароли или чеки с личных страниц.</p>
                 </div>
             </div>
         </section>
@@ -564,14 +568,20 @@
             <div id="my-apps-container" class="space-y-3"></div>
         </section>
 
-        <!-- 6. ПАНЕЛЬ ХЕЛПЕРОВ -->
+        <!-- 6. ЛС ОТ САЙТА -->
+        <section id="view-messages" class="view-section hidden max-w-3xl mx-auto space-y-4">
+            <h2 class="text-lg font-bold text-xfText">Личные сообщения от администрации</h2>
+            <div id="messages-list" class="space-y-3"></div>
+        </section>
+
+        <!-- 7. ПАНЕЛЬ ХЕЛПЕРОВ -->
         <section id="view-staff" class="view-section hidden space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-lg font-bold text-xfText">Панель рассмотрения анкет</h2>
                 <input type="text" id="staff-search" oninput="renderStaffPanel()" placeholder="Поиск по нику или автору..." class="xf-input sm:w-64">
             </div>
 
-            <div class="flex flex-wrap items-center gap-4 bg-xfPanel border border-xfBorder rounded p-3">
+            <div class="flex flex-wrap items-center gap-4 bg-xfPanel/85 border border-xfBorder rounded p-3">
                 <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-xs text-xfMuted mr-1">Режим:</span>
                     <button onclick="setStaffFilterMode('all')" data-sm="all" class="subtab-btn active text-xs">Все</button>
@@ -598,11 +608,11 @@
             </div>
         </section>
 
-        <!-- 7. УПРАВЛЕНИЕ (CMS с построчными редакторами) -->
+        <!-- 8. УПРАВЛЕНИЕ (CMS с построчными редакторами) -->
         <section id="view-manage" class="view-section hidden space-y-4">
             <div>
                 <h2 class="text-lg font-bold text-xfText">Управление сайтом</h2>
-                <p class="text-xs text-xfMuted">Построчное редактирование данных. Все изменения сохраняются в базе и сразу применяются для пользователей.</p>
+                <p class="text-xs text-xfMuted">Построчное редактирование данных. Нажатие «Сохр.» сохраняет все внесённые правки в текущем разделе.</p>
             </div>
 
             <div class="flex flex-wrap gap-2">
@@ -618,7 +628,7 @@
 
     </main>
 
-    <footer class="bg-xfPanel border-t border-xfBorder mt-10 py-4">
+    <footer class="bg-xfPanel/85 border-t border-xfBorder mt-10 py-4">
         <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2 text-xs text-xfMuted">
             <span>MasedWorld © 2026. Официальный портал заявок на должность Хелпера.</span>
             <div class="flex gap-4">
@@ -636,11 +646,11 @@
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-            collection, addDoc, onSnapshot, getDocs
+            collection, addDoc, onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ============================================================
-        // ДАННЫЕ ПО УМОЛЧАНИЮ
+        // ДАННЫЕ ПО УМОЛЧАНИЮ (ПРАВИЛА СОХРАНЕНЫ БЕЗ ИЗМЕНЕНИЙ)
         // ============================================================
         const DEFAULT_DATA = {
             modes: {
@@ -780,7 +790,8 @@
             config: JSON.parse(JSON.stringify(DEFAULT_DATA)),
             applications: [],
             users: [],
-            currentUser: null, // { uid, email, nickname, role, emailVerified }
+            messages: [],
+            currentUser: null,
             activeView: 'home',
             rulesTab: 'server',
             selectedApplyMode: 'survival',
@@ -789,14 +800,15 @@
             staffFilterStatus: 'all',
             selectedAppId: null,
             manageTab: 'modes',
-            authTab: 'login',
-            editing: { ruleIdx: null, fieldIdx: null, reqKey: null, rosterIdx: null }
+            authTab: 'login'
         };
 
+        // Ключи v2 оставлены, чтобы локальные данные не пропали
         const LS_KEYS = {
             config: 'mw_config_v2',
             apps: 'mw_apps_v2',
             users: 'mw_users_v2',
+            msgs: 'mw_msgs_v2',
             session: 'mw_session_v2'
         };
 
@@ -804,6 +816,7 @@
             localStorage.setItem(LS_KEYS.config, JSON.stringify(state.config));
             localStorage.setItem(LS_KEYS.apps, JSON.stringify(state.applications));
             localStorage.setItem(LS_KEYS.users, JSON.stringify(state.users));
+            localStorage.setItem(LS_KEYS.msgs, JSON.stringify(state.messages));
             if (state.currentUser) localStorage.setItem(LS_KEYS.session, JSON.stringify(state.currentUser));
             else localStorage.removeItem(LS_KEYS.session);
         }
@@ -811,11 +824,13 @@
         function loadLocal() {
             try {
                 const c = JSON.parse(localStorage.getItem(LS_KEYS.config));
-                if (c) state.config = c;
+                if (c) state.config = { ...DEFAULT_DATA, ...c };
                 const a = JSON.parse(localStorage.getItem(LS_KEYS.apps));
                 if (Array.isArray(a)) state.applications = a;
                 const u = JSON.parse(localStorage.getItem(LS_KEYS.users));
                 if (Array.isArray(u)) state.users = u;
+                const m = JSON.parse(localStorage.getItem(LS_KEYS.msgs));
+                if (Array.isArray(m)) state.messages = m;
                 const s = JSON.parse(localStorage.getItem(LS_KEYS.session));
                 if (s) state.currentUser = s;
             } catch {}
@@ -825,13 +840,16 @@
         const cfgRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main');
         const appsCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'applications');
         const usersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'staff_accounts');
+        const msgsCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'messages');
 
         async function bootstrap() {
             if (!useFirebase) {
-                document.getElementById('mode-banner').classList.remove('hidden');
-                loadLocal();
-                updateHeaderAndNav();
-                renderAll();
+                const banner = document.getElementById('mode-banner');
+                if (banner) {
+                    banner.classList.remove('hidden');
+                    banner.textContent = 'Ошибка подключения к серверу Firebase. Попробуйте обновить страницу позже.';
+                }
+                toast('Не удалось подключиться к серверу', 'error');
                 return;
             }
 
@@ -845,16 +863,19 @@
                 const uDoc = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', fbUser.uid));
                 let role = 'player';
                 let nickname = fbUser.email ? fbUser.email.split('@')[0] : 'Player';
+                let bans = {};
                 if (uDoc.exists()) {
                     const d = uDoc.data();
                     role = d.role || 'player';
                     nickname = d.nickname || nickname;
+                    bans = d.bans || {};
                 } else {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', fbUser.uid), {
                         uid: fbUser.uid,
                         email: fbUser.email || '',
                         nickname,
                         role: 'player',
+                        bans: {},
                         createdAt: Date.now()
                     });
                 }
@@ -863,24 +884,26 @@
                     email: fbUser.email || '',
                     nickname,
                     role,
+                    bans,
                     emailVerified: fbUser.emailVerified
                 };
                 updateHeaderAndNav();
                 renderAll();
             });
 
-            // Подписка на конфигурацию
             onSnapshot(cfgRef(), async (snap) => {
                 if (snap.exists()) {
                     state.config = { ...DEFAULT_DATA, ...snap.data() };
-                } else {
+                } else if (isHeadOrAdmin()) {
                     await setDoc(cfgRef(), DEFAULT_DATA);
                     state.config = JSON.parse(JSON.stringify(DEFAULT_DATA));
                 }
-                renderAll();
+                renderHome();
+                renderRules();
+                renderApply();
+                renderRoster();
             }, () => {});
 
-            // Подписка на заявки
             onSnapshot(appsCol(), (snap) => {
                 state.applications = snap.docs.map(d => ({ id: d.id, ...d.data() }))
                     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -889,19 +912,34 @@
                 renderStaffPanel();
             }, () => {});
 
-            // Подписка на аккаунты/роли
             onSnapshot(usersCol(), (snap) => {
                 state.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (state.currentUser) {
+                    const me = state.users.find(x => x.uid === state.currentUser.uid || x.id === state.currentUser.uid);
+                    if (me) {
+                        state.currentUser.role = me.role || state.currentUser.role;
+                        state.currentUser.bans = me.bans || {};
+                        updateHeaderAndNav();
+                    }
+                }
+                if (state.activeView === 'apply') renderApply();
+                if (state.activeView === 'staff' && state.selectedAppId) renderStaffDetail(state.selectedAppId);
                 if (state.activeView === 'manage' && state.manageTab === 'accounts') renderManage();
+            }, () => {});
+
+            onSnapshot(msgsCol(), (snap) => {
+                state.messages = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                updateUnreadBadge();
+                if (state.activeView === 'messages') renderMessages();
             }, () => {});
         }
 
-        async function persistConfig() {
+        async function persistConfigField(patch) {
             if (useFirebase && db) {
-                await setDoc(cfgRef(), state.config);
+                await updateDoc(cfgRef(), patch);
             } else {
                 saveLocal();
-                renderAll();
             }
         }
 
@@ -909,6 +947,7 @@
         // ХЕЛПЕРЫ РОЛЕЙ И UI
         // ============================================================
         const isStaff = () => state.currentUser && ['helper', 'sr_helper', 'head_helper', 'admin'].includes(state.currentUser.role);
+        const isSeniorOrHigher = () => state.currentUser && ['sr_helper', 'head_helper', 'admin'].includes(state.currentUser.role);
         const isHeadOrAdmin = () => state.currentUser && ['head_helper', 'admin'].includes(state.currentUser.role);
         const isAdmin = () => state.currentUser && state.currentUser.role === 'admin';
 
@@ -932,11 +971,75 @@
         }
 
         window.openLightbox = (src) => {
+            if (!isSafeImg(src)) return;
             document.getElementById('lightbox-img').src = src;
             document.getElementById('lightbox-modal').classList.remove('hidden');
         };
         window.closeLightbox = () => document.getElementById('lightbox-modal').classList.add('hidden');
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLightbox(); closeAuthModal(); } });
+
+        // ============================================================
+        // СИСТЕМА НАКАЗАНИЙ (БЛОК ПОДАЧИ АНКЕТ)
+        // ============================================================
+        function getActiveBan(userOrUid, mode) {
+            const u = typeof userOrUid === 'string'
+                ? (state.users.find(x => x.uid === userOrUid || x.id === userOrUid) || (state.currentUser?.uid === userOrUid ? state.currentUser : null))
+                : userOrUid;
+            if (!u || !u.bans) return null;
+
+            const now = Date.now();
+            for (const scope of ['all', mode]) {
+                const b = u.bans[scope];
+                if (!b) continue;
+                if (b.permanent || (b.until && b.until > now)) {
+                    return { ...b, scope };
+                }
+            }
+            return null;
+        }
+
+        window.issueAppBan = async (uid, scope, days, reason) => {
+            if (!isSeniorOrHigher()) return toast('Недостаточно прав для выдачи наказания', 'error');
+            const target = state.users.find(x => x.uid === uid || x.id === uid);
+            if (!target) return toast('Пользователь не найден', 'error');
+
+            const bans = { ...(target.bans || {}) };
+            const permanent = days === 'perm';
+            bans[scope] = {
+                permanent,
+                until: permanent ? null : Date.now() + Number(days) * 86400000,
+                reason: reason?.trim() || 'Нарушение правил подачи анкет',
+                by: state.currentUser.nickname,
+                createdAt: Date.now()
+            };
+            target.bans = bans;
+
+            if (useFirebase && db) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', target.id || target.uid), { bans });
+            } else {
+                saveLocal();
+            }
+            const scopeName = scope === 'all' ? 'все режимы' : (state.config.modes[scope]?.name || scope);
+            toast(`Блокировка выдана (${scopeName})`, 'success');
+            if (state.selectedAppId) renderStaffDetail(state.selectedAppId);
+        };
+
+        window.removeAppBan = async (uid, scope) => {
+            if (!isSeniorOrHigher()) return toast('Недостаточно прав для снятия наказания', 'error');
+            const target = state.users.find(x => x.uid === uid || x.id === uid);
+            if (!target || !target.bans) return;
+            const bans = { ...target.bans };
+            delete bans[scope];
+            target.bans = bans;
+
+            if (useFirebase && db) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', target.id || target.uid), { bans });
+            } else {
+                saveLocal();
+            }
+            toast('Блокировка снята', 'info');
+            if (state.selectedAppId) renderStaffDetail(state.selectedAppId);
+        };
 
         // ============================================================
         // НАВИГАЦИЯ
@@ -955,6 +1058,21 @@
         };
 
         window.toggleMobileNav = () => document.getElementById('mobile-nav').classList.toggle('hidden');
+
+        function updateUnreadBadge() {
+            const navMsg = document.getElementById('nav-messages');
+            const mNavMsg = document.getElementById('m-nav-messages');
+            const hasUser = !!state.currentUser;
+            navMsg?.classList.toggle('hidden', !hasUser);
+            mNavMsg?.classList.toggle('hidden', !hasUser);
+            if (!hasUser) return;
+            const unread = state.messages.filter(m => m.toUid === state.currentUser.uid && !m.read).length;
+            const badge = document.getElementById('nav-unread-count');
+            if (badge) {
+                badge.textContent = unread;
+                badge.classList.toggle('hidden', unread === 0);
+            }
+        }
 
         function updateHeaderAndNav() {
             const u = state.currentUser;
@@ -976,6 +1094,7 @@
             const badge = document.getElementById('nav-pending-count');
             badge.textContent = pending;
             badge.classList.toggle('hidden', pending === 0);
+            updateUnreadBadge();
         }
 
         // ============================================================
@@ -1017,7 +1136,7 @@
                     if (state.authTab === 'register') {
                         const cred = await createUserWithEmailAndPassword(auth, email, password);
                         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', cred.user.uid), {
-                            uid: cred.user.uid, email, nickname: nick, role: 'player', createdAt: Date.now()
+                            uid: cred.user.uid, email, nickname: nick, role: 'player', bans: {}, createdAt: Date.now()
                         });
                         await sendEmailVerification(cred.user);
                         infoEl.textContent = 'Аккаунт создан! Мы отправили письмо для подтверждения на ' + email;
@@ -1042,7 +1161,6 @@
                     errEl.classList.remove('hidden');
                 }
             } else {
-                // LocalStorage fallback
                 if (state.authTab === 'register') {
                     if (state.users.some(u => u.email === email)) {
                         errEl.textContent = 'Этот email уже зарегистрирован';
@@ -1054,6 +1172,7 @@
                         email,
                         nickname: nick,
                         role: state.users.length === 0 ? 'admin' : 'player',
+                        bans: {},
                         emailVerified: true,
                         password
                     };
@@ -1104,7 +1223,7 @@
         };
 
         // ============================================================
-        // РЕНДЕР: ГЛАВНАЯ, ПРАВИЛА, ПЕРСОНАЛ
+        // РЕНДЕР: ГЛАВНАЯ, ПРАВИЛА, ПЕРСОНАЛ, ЛС
         // ============================================================
         function renderAll() {
             renderHome();
@@ -1112,6 +1231,7 @@
             renderApply();
             renderRoster();
             renderMyApps();
+            renderMessages();
             renderStaffPanel();
             if (state.activeView === 'manage') renderManage();
         }
@@ -1137,7 +1257,7 @@
                                     ${(m.requirements || []).map(r => `<li>${escapeHtml(r)}</li>`).join('')}
                                 </ol>
                             </div>
-                            <div class="p-3 rounded bg-[#1b1e24] border border-xfBorder text-xs space-y-1">
+                            <div class="p-3 rounded bg-[#1b1e24]/90 border border-xfBorder text-xs space-y-1">
                                 <div class="font-semibold text-xfMuted uppercase mb-1">Пример заявки</div>
                                 <div><span class="text-xfMuted">Ник:</span> ${escapeHtml(ex.nick)} | <span class="text-xfMuted">Привилегия:</span> ${escapeHtml(ex.privilege)} | <span class="text-xfMuted">Возраст:</span> ${escapeHtml(ex.age)}</div>
                                 <div><span class="text-xfMuted">Онлайн:</span> ${escapeHtml(ex.online)} | <span class="text-xfMuted">Знание правил:</span> ${escapeHtml(ex.rulesScore)}</div>
@@ -1145,7 +1265,7 @@
                                 <div><span class="text-xfMuted">О себе:</span> ${escapeHtml(ex.about)}</div>
                             </div>
                         </div>
-                        <div class="p-3 border-t border-xfBorder bg-[#1b1e24] flex items-center justify-between">
+                        <div class="p-3 border-t border-xfBorder bg-[#1b1e24]/80 rounded-b-[6px] flex items-center justify-between">
                             <span class="text-xs text-xfMuted">Возраст от ${escapeHtml(m.minAge)} лет</span>
                             <button onclick="openApplyForMode('${key}')" class="xf-btn ${m.isOpen ? 'xf-btn-primary' : ''}" ${m.isOpen ? '' : 'disabled'}>
                                 ${m.isOpen ? 'Подать анкету' : 'Набор закрыт'}
@@ -1223,6 +1343,73 @@
             }).join('');
         }
 
+        // ЛС от сайта
+        window.sendSiteMessage = async (e, toUid, toNick, appIdRef) => {
+            if (!isSeniorOrHigher()) return toast('Отправлять ЛС могут только Ст. Хелпер, Гл. Хелпер и Админ', 'error');
+            e.preventDefault();
+            const inp = document.getElementById('dm-text-' + appIdRef);
+            const text = inp.value.trim();
+            if (!text) return;
+
+            const msg = {
+                toUid,
+                toNick,
+                appId: appIdRef,
+                fromTitle: 'Администрация MasedWorld',
+                fromNick: state.currentUser.nickname,
+                text,
+                read: false,
+                createdAt: Date.now()
+            };
+
+            if (useFirebase && db) {
+                await addDoc(msgsCol(), msg);
+            } else {
+                msg.id = 'msg_' + Date.now();
+                state.messages.unshift(msg);
+                saveLocal();
+                updateUnreadBadge();
+            }
+            inp.value = '';
+            toast('Сообщение отправлено игроку в ЛС', 'success');
+        };
+
+        window.markMsgRead = async (id) => {
+            const m = state.messages.find(x => x.id === id);
+            if (!m || m.read) return;
+            m.read = true;
+            if (useFirebase && db) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', id), { read: true });
+            } else {
+                saveLocal();
+            }
+            updateUnreadBadge();
+            renderMessages();
+        };
+
+        function renderMessages() {
+            const el = document.getElementById('messages-list');
+            if (!state.currentUser) {
+                el.innerHTML = '<div class="xf-card p-6 text-center text-sm text-xfMuted">Войдите в аккаунт, чтобы видеть сообщения.</div>';
+                return;
+            }
+            const mine = state.messages.filter(m => m.toUid === state.currentUser.uid);
+            el.innerHTML = mine.length
+                ? mine.map(m => `
+                    <div onclick="markMsgRead('${m.id}')" class="xf-card p-4 space-y-2 cursor-pointer ${m.read ? '' : 'border-[#4d88c4]'}">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="font-semibold text-xfAmber">${escapeHtml(m.fromTitle)}</span>
+                            <div class="flex items-center gap-2">
+                                ${m.read ? '' : '<span class="badge badge-blue">Новое</span>'}
+                                <span class="text-xfMuted">${fmtDate(m.createdAt)}</span>
+                            </div>
+                        </div>
+                        <div class="text-sm text-xfText whitespace-pre-wrap">${escapeHtml(m.text)}</div>
+                    </div>
+                `).join('')
+                : '<div class="xf-card p-6 text-center text-sm text-xfMuted">Входящих сообщений пока нет.</div>';
+        }
+
         // ============================================================
         // ПОДАЧА АНКЕТЫ (ДИНАМИЧЕСКИЕ ПОЛЯ)
         // ============================================================
@@ -1231,6 +1418,8 @@
             const gGuest = document.getElementById('apply-guard-guest');
             const gVerify = document.getElementById('apply-guard-verify');
             const wrap = document.getElementById('apply-form-wrapper');
+            const closedBox = document.getElementById('apply-mode-closed');
+            const formEl = document.getElementById('dynamic-apply-form');
 
             if (!u) {
                 gGuest.classList.remove('hidden');
@@ -1261,9 +1450,19 @@
                 `;
             }).join('');
 
+            const activeBan = getActiveBan(u.uid, state.selectedApplyMode);
+            if (activeBan) {
+                const till = activeBan.permanent ? 'навсегда' : `до ${fmtDate(activeBan.until)}`;
+                closedBox.classList.remove('hidden');
+                closedBox.innerHTML = `Вам заблокирована подача анкет <b>${till}</b>. Причина: ${escapeHtml(activeBan.reason)}`;
+                formEl.classList.add('hidden');
+                return;
+            }
+
             const modeOpen = state.config.modes[state.selectedApplyMode]?.isOpen;
-            document.getElementById('apply-mode-closed').classList.toggle('hidden', !!modeOpen);
-            document.getElementById('dynamic-apply-form').classList.toggle('hidden', !modeOpen);
+            closedBox.textContent = 'Набор на выбранный режим сейчас закрыт. Выберите другой режим с открытым набором.';
+            closedBox.classList.toggle('hidden', !!modeOpen);
+            formEl.classList.toggle('hidden', !modeOpen);
 
             document.getElementById('dynamic-form-fields').innerHTML = (state.config.formFields || []).map(f => {
                 const req = f.required ? 'required' : '';
@@ -1310,18 +1509,25 @@
         };
 
         function renderFilePreviews() {
-            document.getElementById('apply-file-previews').innerHTML = state.uploadedFiles.map((img, i) => `
+            const safeFiles = state.uploadedFiles.filter(img => isSafeImg(img.dataUrl));
+            document.getElementById('apply-file-previews').innerHTML = safeFiles.map((img, i) => `
                 <div class="relative border border-xfBorder rounded overflow-hidden">
-                    <img src="${img.dataUrl}" onclick="openLightbox('${img.dataUrl}')" class="w-24 h-20 object-cover cursor-pointer">
+                    <img src="${img.dataUrl}" onclick="openLightbox(this.src)" class="w-24 h-20 object-cover cursor-pointer">
                     <button type="button" onclick="removeUploadedFile(${i})" class="absolute top-1 right-1 bg-black/80 text-white text-xs px-1.5 rounded hover:text-red-400">&times;</button>
                 </div>
             `).join('');
         }
+        
         window.removeUploadedFile = (i) => { state.uploadedFiles.splice(i, 1); renderFilePreviews(); };
 
         window.handleApplySubmit = async (e) => {
             e.preventDefault();
             if (!state.currentUser) return openAuthModal('login');
+            const ban = getActiveBan(state.currentUser.uid, state.selectedApplyMode);
+            if (ban) {
+                const till = ban.permanent ? 'навсегда' : `до ${fmtDate(ban.until)}`;
+                return toast(`Вам заблокирована подача анкет (${till}). Причина: ${ban.reason}`, 'error');
+            }
             const answers = {};
             (state.config.formFields || []).forEach(f => {
                 answers[f.id] = {
@@ -1453,6 +1659,20 @@
             const dEl = document.getElementById('staff-app-detail');
             const a = state.applications.find(x => x.id === id);
             if (!a) return;
+
+            const safeAttachments = (a.attachments || []).filter(f => isSafeImg(f.dataUrl));
+            const authorObj = state.users.find(x => x.uid === a.authorUid || x.id === a.authorUid);
+            const activeBansHtml = Object.entries(authorObj?.bans || {}).map(([scope, b]) => {
+                const till = b.permanent ? 'навсегда' : `до ${fmtDate(b.until)}`;
+                const label = scope === 'all' ? 'Все ветки' : (state.config.modes[scope]?.name || scope);
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2 rounded bg-[#3a2326] border border-[#6b3339] text-xs">
+                        <span><b>${escapeHtml(label)}</b>: ${till} — ${escapeHtml(b.reason || '')}</span>
+                        <button type="button" data-uid="${escapeHtml(a.authorUid)}" data-scope="${escapeHtml(scope)}" onclick="removeAppBan(this.dataset.uid, this.dataset.scope)" class="xf-btn text-[11px] py-0.5 px-2">Снять</button>
+                    </div>
+                `;
+            }).join('');
+
             const answersHtml = Object.values(a.answers || {}).map(item => `
                 <div class="border-b border-[#2a2f38] pb-2">
                     <div class="text-[11px] uppercase text-xfMuted font-semibold">${escapeHtml(item.label)}</div>
@@ -1487,24 +1707,52 @@
 
                     <div class="space-y-2.5">${answersHtml}</div>
 
-                    ${(a.attachments || []).length ? `
+                    ${safeAttachments.length ? `
                         <div class="space-y-1.5">
                             <div class="text-xs font-semibold uppercase text-xfMuted">Прикреплённые файлы</div>
                             <div class="flex flex-wrap gap-2">
-                                ${a.attachments.map(f => `<img src="${f.dataUrl}" onclick="openLightbox('${f.dataUrl}')" class="w-24 h-20 object-cover rounded border border-xfBorder cursor-pointer">`).join('')}
+                                ${safeAttachments.map(f => `<img src="${f.dataUrl}" onclick="openLightbox(this.src)" class="w-24 h-20 object-cover rounded border border-xfBorder cursor-pointer">`).join('')}
                             </div>
                         </div>
                     ` : ''}
 
-                    ${isHeadOrAdmin() ? `
+                    ${isSeniorOrHigher() ? `
                         <div class="p-3 rounded bg-[#1b1e24] border border-xfBorder space-y-2.5">
-                            <div class="text-xs font-semibold uppercase text-xfAmber">Вердикт (Гл. Хелпер / Админ)</div>
+                            <div class="text-xs font-semibold uppercase text-xfAmber">Вердикт (Ст. Хелпер / Гл. Хелпер / Админ)</div>
                             <textarea id="verdict-comment" rows="2" class="xf-textarea" placeholder="Публичный комментарий (увидит автор анкеты)...">${escapeHtml(a.publicComment || '')}</textarea>
                             <div class="flex flex-wrap gap-2">
-                                <button onclick="setAppStatus('${a.id}','accepted')" class="xf-btn xf-btn-success text-xs">Принять</button>
-                                <button onclick="setAppStatus('${a.id}','rejected')" class="xf-btn xf-btn-danger text-xs">Отклонить</button>
-                                <button onclick="setAppStatus('${a.id}','pending')" class="xf-btn text-xs">На рассмотрение</button>
+                                <button data-id="${escapeHtml(a.id)}" onclick="setAppStatus(this.dataset.id, 'accepted')" class="xf-btn xf-btn-success text-xs">Принять</button>
+                                <button data-id="${escapeHtml(a.id)}" onclick="setAppStatus(this.dataset.id, 'rejected')" class="xf-btn xf-btn-danger text-xs">Отклонить</button>
+                                <button data-id="${escapeHtml(a.id)}" onclick="setAppStatus(this.dataset.id, 'pending')" class="xf-btn text-xs">На рассмотрение</button>
                             </div>
+                        </div>
+
+                        <div class="p-3 rounded bg-[#261b1d] border border-[#6b3339] space-y-2.5">
+                            <div class="text-xs font-semibold uppercase text-[#f09aa0]">Наказания (блок подачи анкет)</div>
+                            ${activeBansHtml ? `<div class="space-y-1.5">${activeBansHtml}</div>` : ''}
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <select id="ban-scope-${escapeHtml(a.id)}" class="xf-select text-xs">
+                                    <option value="all">Все ветки</option>
+                                    <option value="survival">Гриф / Выживание</option>
+                                    <option value="anarchy">Анархия</option>
+                                </select>
+                                <select id="ban-dur-${escapeHtml(a.id)}" class="xf-select text-xs">
+                                    <option value="1">На 1 день</option>
+                                    <option value="7">На 7 дней</option>
+                                    <option value="30">На 30 дней</option>
+                                    <option value="perm">Навсегда</option>
+                                </select>
+                                <button type="button" data-uid="${escapeHtml(a.authorUid)}" data-id="${escapeHtml(a.id)}" onclick="issueAppBan(this.dataset.uid, document.getElementById('ban-scope-' + this.dataset.id).value, document.getElementById('ban-dur-' + this.dataset.id).value, document.getElementById('ban-reason-' + this.dataset.id).value)" class="xf-btn xf-btn-danger text-xs">Заблокировать</button>
+                            </div>
+                            <input type="text" id="ban-reason-${escapeHtml(a.id)}" class="xf-input text-xs" placeholder="Причина блокировки (например: спам анкетами)">
+                        </div>
+
+                        <div class="p-3 rounded bg-[#1b1e24] border border-xfBorder space-y-2">
+                            <div class="text-xs font-semibold uppercase text-[#7fb2e6]">Написать автору в ЛС от лица сайта</div>
+                            <form data-uid="${escapeHtml(a.authorUid)}" data-nick="${escapeHtml(a.authorNick)}" data-id="${escapeHtml(a.id)}" onsubmit="sendSiteMessage(event, this.dataset.uid, this.dataset.nick, this.dataset.id)" class="flex gap-2">
+                                <input type="text" id="dm-text-${escapeHtml(a.id)}" required class="xf-input" placeholder="Текст сообщения (увидит только автор)...">
+                                <button type="submit" class="xf-btn xf-btn-primary shrink-0">Отправить</button>
+                            </form>
                         </div>
                     ` : ''}
 
@@ -1514,7 +1762,7 @@
                             <span class="badge badge-gray">Видно только персоналу</span>
                         </div>
                         <div class="space-y-2 max-h-48 overflow-y-auto">${notesHtml}</div>
-                        <form onsubmit="addNote(event, '${a.id}')" class="flex gap-2">
+                        <form data-id="${escapeHtml(a.id)}" onsubmit="addNote(event, this.dataset.id)" class="flex gap-2">
                             <input type="text" id="new-note-input" required class="xf-input" placeholder="Добавить заметку...">
                             <button type="submit" class="xf-btn xf-btn-primary shrink-0">Добавить</button>
                         </form>
@@ -1524,6 +1772,7 @@
         }
 
         window.setAppStatus = async (id, status) => {
+            if (!isSeniorOrHigher()) return toast('Менять статус анкет могут только Ст. Хелпер, Гл. Хелпер и Админ', 'error');
             const comment = document.getElementById('verdict-comment')?.value.trim() || '';
             const a = state.applications.find(x => x.id === id);
             if (!a) return;
@@ -1562,7 +1811,7 @@
         };
 
         // ============================================================
-        // УПРАВЛЕНИЕ (CMS С ПОСТРОЧНЫМИ РЕДАКТОРАМИ)
+        // УПРАВЛЕНИЕ (CMS С ПАКЕТНЫМ СОХРАНЕНИЕМ)
         // ============================================================
         window.switchManageTab = (tab) => {
             state.manageTab = tab;
@@ -1574,7 +1823,7 @@
             const c = document.getElementById('manage-content');
             const t = state.manageTab;
 
-            // 1. РЕЖИМЫ И ТРЕБОВАНИЯ (построчно)
+            // 1. РЕЖИМЫ И ТРЕБОВАНИЯ
             if (t === 'modes') {
                 c.innerHTML = ['survival', 'anarchy'].map(key => {
                     const m = state.config.modes[key];
@@ -1597,8 +1846,8 @@
                                     <div class="flex items-center gap-2">
                                         <span class="text-xs text-xfMuted w-5 text-right">${i + 1}.</span>
                                         <input type="text" id="req-${key}-${i}" value="${escapeHtml(r)}" class="xf-input py-1.5">
-                                        <button onclick="saveReq('${key}', ${i})" class="xf-btn xf-btn-primary text-xs shrink-0">Сохранить</button>
-                                        <button onclick="deleteReq('${key}', ${i})" class="xf-btn xf-btn-danger text-xs shrink-0">Удалить</button>
+                                        <button onclick="saveReq('${key}')" class="xf-btn xf-btn-primary text-xs shrink-0">Сохр.</button>
+                                        <button onclick="deleteReq('${key}', ${i})" class="xf-btn xf-btn-danger text-xs shrink-0">Уд.</button>
                                     </div>
                                 `).join('')}
                             </div>
@@ -1611,7 +1860,7 @@
                 }).join('');
             }
 
-            // 2. ПОЛЯ АНКЕТЫ (динамический построчный конструктор)
+            // 2. ПОЛЯ АНКЕТЫ
             else if (t === 'fields') {
                 const fields = state.config.formFields || [];
                 c.innerHTML = `
@@ -1632,7 +1881,7 @@
                                 <div class="md:col-span-3 flex items-center justify-end gap-1">
                                     <button onclick="moveField(${i}, -1)" class="xf-btn text-xs px-2" ${i === 0 ? 'disabled' : ''}>↑</button>
                                     <button onclick="moveField(${i}, 1)" class="xf-btn text-xs px-2" ${i === fields.length - 1 ? 'disabled' : ''}>↓</button>
-                                    <button onclick="saveField(${i})" class="xf-btn xf-btn-primary text-xs px-2.5">Сохр.</button>
+                                    <button onclick="saveFields()" class="xf-btn xf-btn-primary text-xs px-2.5">Сохр.</button>
                                     <button onclick="deleteField(${i})" class="xf-btn xf-btn-danger text-xs px-2">Уд.</button>
                                 </div>
                             </div>
@@ -1682,7 +1931,7 @@
                                         <input type="text" id="rl-text-${cat}-${i}" value="${escapeHtml(r.text)}" class="xf-input md:col-span-6 py-1.5" placeholder="Текст правила">
                                         <input type="text" id="rl-pun-${cat}-${i}" value="${escapeHtml(r.punishment || '')}" class="xf-input md:col-span-3 py-1.5" placeholder="Наказание">
                                         <div class="md:col-span-2 flex gap-1 justify-end">
-                                            <button onclick="saveRule('${cat}', ${i})" class="xf-btn xf-btn-primary text-xs px-2.5">Сохр.</button>
+                                            <button onclick="saveRule('${cat}')" class="xf-btn xf-btn-primary text-xs px-2.5">Сохр.</button>
                                             <button onclick="deleteRule('${cat}', ${i})" class="xf-btn xf-btn-danger text-xs px-2">Уд.</button>
                                         </div>
                                     </div>
@@ -1699,7 +1948,7 @@
                 `;
             }
 
-            // 4. СОСТАВ ПРОЕКТА (построчно)
+            // 4. СОСТАВ ПРОЕКТА
             else if (t === 'roster') {
                 const list = state.config.staffRoster || [];
                 c.innerHTML = `
@@ -1713,7 +1962,7 @@
                                 </select>
                                 <input type="text" id="rst-nick-${i}" value="${escapeHtml(m.nick)}" class="xf-input sm:col-span-5 py-1.5" placeholder="Ник">
                                 <div class="sm:col-span-3 flex gap-1 justify-end">
-                                    <button onclick="saveRoster(${i})" class="xf-btn xf-btn-primary text-xs">Сохранить</button>
+                                    <button onclick="saveRoster()" class="xf-btn xf-btn-primary text-xs">Сохранить</button>
                                     <button onclick="deleteRoster(${i})" class="xf-btn xf-btn-danger text-xs">Удалить</button>
                                 </div>
                             </div>
@@ -1747,15 +1996,19 @@
                     </div>
                     <div class="overflow-x-auto">
                         <table class="xf-table">
-                            <thead><tr><th>Email</th><th>Ник</th><th>Роль</th></tr></thead>
+                            <thead><tr><th>Email</th><th>Ник</th><th>Роль</th><th>Блокировки</th></tr></thead>
                             <tbody>
-                                ${state.users.map(u => `
-                                    <tr>
-                                        <td class="text-xs">${escapeHtml(u.email)}</td>
-                                        <td class="text-xs">${escapeHtml(u.nickname || '—')}</td>
-                                        <td><span class="badge badge-blue">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span></td>
-                                    </tr>
-                                `).join('') || '<tr><td colspan="3" class="text-center text-xs text-xfMuted py-4">Нет пользователей</td></tr>'}
+                                ${state.users.map(u => {
+                                    const banCount = Object.keys(u.bans || {}).length;
+                                    return `
+                                        <tr>
+                                            <td class="text-xs">${escapeHtml(u.email)}</td>
+                                            <td class="text-xs">${escapeHtml(u.nickname || '—')}</td>
+                                            <td><span class="badge badge-blue">${escapeHtml(ROLE_LABELS[u.role] || u.role)}</span></td>
+                                            <td class="text-xs">${banCount ? `<span class="badge badge-closed">${banCount}</span>` : '—'}</td>
+                                        </tr>
+                                    `;
+                                }).join('') || '<tr><td colspan="4" class="text-center text-xs text-xfMuted py-4">Нет пользователей</td></tr>'}
                             </tbody>
                         </table>
                     </div>
@@ -1763,34 +2016,76 @@
             }
         }
 
-        // Действия CMS: Режимы и требования
-        window.toggleModeOpen = async (k) => { state.config.modes[k].isOpen = !state.config.modes[k].isOpen; await persistConfig(); renderManage(); toast('Статус набора изменён', 'success'); };
-        window.updateModeAge = async (k, v) => { state.config.modes[k].minAge = Number(v) || 15; await persistConfig(); toast('Возраст обновлён', 'success'); };
-        window.saveReq = async (k, i) => { state.config.modes[k].requirements[i] = document.getElementById(`req-${k}-${i}`).value.trim(); await persistConfig(); toast('Пункт сохранён', 'success'); };
-        window.deleteReq = async (k, i) => { state.config.modes[k].requirements.splice(i, 1); await persistConfig(); renderManage(); toast('Пункт удалён', 'info'); };
+        // Действия CMS: Режимы и требования (с точечным updateDoc)
+        window.toggleModeOpen = async (k) => {
+            const next = !state.config.modes[k].isOpen;
+            state.config.modes[k].isOpen = next;
+            await persistConfigField({ [`modes.${k}.isOpen`]: next });
+            renderHome(); renderApply(); renderManage();
+            toast(`Режим «${state.config.modes[k].name}»: ${next ? 'ОТКРЫТ' : 'ЗАКРЫТ'}`, 'success');
+        };
+        window.updateModeAge = async (k, v) => {
+            const age = Number(v) || 15;
+            state.config.modes[k].minAge = age;
+            await persistConfigField({ [`modes.${k}.minAge`]: age });
+            renderHome();
+            toast('Возраст обновлён', 'success');
+        };
+        window.saveReq = async (k) => {
+            const arr = state.config.modes[k].requirements || [];
+            arr.forEach((_, idx) => {
+                const el = document.getElementById(`req-${k}-${idx}`);
+                if (el) arr[idx] = el.value.trim();
+            });
+            await persistConfigField({ [`modes.${k}.requirements`]: arr });
+            renderHome();
+            toast('Требования сохранены', 'success');
+        };
+        window.deleteReq = async (k, i) => {
+            state.config.modes[k].requirements.splice(i, 1);
+            await persistConfigField({ [`modes.${k}.requirements`]: state.config.modes[k].requirements });
+            renderHome(); renderManage();
+            toast('Пункт удалён', 'info');
+        };
         window.addReq = async (k) => {
             const val = document.getElementById(`req-new-${k}`).value.trim();
             if (!val) return;
             state.config.modes[k].requirements.push(val);
-            await persistConfig(); renderManage(); toast('Пункт добавлен', 'success');
+            await persistConfigField({ [`modes.${k}.requirements`]: state.config.modes[k].requirements });
+            renderHome(); renderManage();
+            toast('Пункт добавлен', 'success');
         };
 
-        // Действия CMS: Поля анкеты
-        window.saveField = async (i) => {
-            const f = state.config.formFields[i];
-            f.label = document.getElementById(`fld-label-${i}`).value.trim();
-            f.placeholder = document.getElementById(`fld-ph-${i}`).value.trim();
-            f.type = document.getElementById(`fld-type-${i}`).value;
-            f.required = document.getElementById(`fld-req-${i}`).checked;
-            await persistConfig(); toast('Поле сохранено', 'success');
+        // Действия CMS: Поля анкеты (пакетное сохранение)
+        window.saveFields = async () => {
+            const fields = state.config.formFields || [];
+            fields.forEach((f, idx) => {
+                const l = document.getElementById(`fld-label-${idx}`);
+                const p = document.getElementById(`fld-ph-${idx}`);
+                const t = document.getElementById(`fld-type-${idx}`);
+                const r = document.getElementById(`fld-req-${idx}`);
+                if (l) f.label = l.value.trim();
+                if (p) f.placeholder = p.value.trim();
+                if (t) f.type = t.value;
+                if (r) f.required = r.checked;
+            });
+            await persistConfigField({ formFields: fields });
+            renderApply();
+            toast('Поля анкеты сохранены', 'success');
         };
-        window.deleteField = async (i) => { state.config.formFields.splice(i, 1); await persistConfig(); renderManage(); toast('Поле удалено', 'info'); };
+        window.deleteField = async (i) => {
+            state.config.formFields.splice(i, 1);
+            await persistConfigField({ formFields: state.config.formFields });
+            renderApply(); renderManage();
+            toast('Поле удалено', 'info');
+        };
         window.moveField = async (i, dir) => {
             const arr = state.config.formFields;
             const j = i + dir;
             if (j < 0 || j >= arr.length) return;
             [arr[i], arr[j]] = [arr[j], arr[i]];
-            await persistConfig(); renderManage();
+            await persistConfigField({ formFields: arr });
+            renderApply(); renderManage();
         };
         window.addField = async () => {
             const label = document.getElementById('fld-new-label').value.trim();
@@ -1802,87 +2097,106 @@
                 type: document.getElementById('fld-new-type').value,
                 required: document.getElementById('fld-new-req').checked
             });
-            await persistConfig(); renderManage(); toast('Поле добавлено', 'success');
+            await persistConfigField({ formFields: state.config.formFields });
+            renderApply(); renderManage();
+            toast('Поле добавлено', 'success');
         };
 
-        // Действия CMS: Правила
+        // Действия CMS: Правила (разделы + пакетное сохранение пунктов)
         window.saveRuleTitle = async (cat) => {
             const val = document.getElementById(`rl-title-${cat}`).value.trim();
             if (!val) return toast('Название раздела не может быть пустым', 'error');
             if (!state.config.ruleTitles) state.config.ruleTitles = { ...DEFAULT_DATA.ruleTitles };
             state.config.ruleTitles[cat] = val;
-            await persistConfig();
+            await persistConfigField({ [`ruleTitles.${cat}`]: val });
             renderRules();
             toast('Заголовок раздела сохранён', 'success');
         };
-
         window.addRuleCategory = async () => {
             const inp = document.getElementById('rl-new-cat-title');
             const title = inp.value.trim();
             if (!title) return toast('Введите название раздела', 'error');
-
             const key = 'cat_' + Date.now();
             if (!state.config.rules) state.config.rules = {};
             if (!state.config.ruleTitles) state.config.ruleTitles = { ...DEFAULT_DATA.ruleTitles };
-
             state.config.rules[key] = [];
             state.config.ruleTitles[key] = title;
             state.rulesTab = key;
-
-            await persistConfig();
-            renderRules();
-            renderManage();
+            await persistConfigField({ [`rules.${key}`]: [], [`ruleTitles.${key}`]: title });
+            renderRules(); renderManage();
             toast('Раздел правил добавлен', 'success');
         };
-
         window.deleteRuleCategory = async (cat) => {
             const title = state.config.ruleTitles?.[cat] || cat;
             if (!confirm(`Удалить раздел «${title}» вместе со всеми правилами внутри?`)) return;
-
             delete state.config.rules[cat];
             if (state.config.ruleTitles) delete state.config.ruleTitles[cat];
-
             const rest = Object.keys(state.config.rules || {});
             state.rulesTab = rest[0] || '';
-
-            await persistConfig();
-            renderRules();
-            renderManage();
+            if (useFirebase && db) {
+                await setDoc(cfgRef(), state.config);
+            } else {
+                saveLocal();
+            }
+            renderRules(); renderManage();
             toast('Раздел удалён', 'info');
         };
-
-        window.saveRule = async (cat, i) => {
-            state.config.rules[cat][i] = {
-                code: document.getElementById(`rl-code-${cat}-${i}`).value.trim(),
-                text: document.getElementById(`rl-text-${cat}-${i}`).value.trim(),
-                punishment: document.getElementById(`rl-pun-${cat}-${i}`).value.trim()
-            };
-            await persistConfig(); toast('Правило сохранено', 'success');
+        window.saveRule = async (cat) => {
+            const list = state.config.rules[cat] || [];
+            list.forEach((_, idx) => {
+                const codeEl = document.getElementById(`rl-code-${cat}-${idx}`);
+                const textEl = document.getElementById(`rl-text-${cat}-${idx}`);
+                const punEl = document.getElementById(`rl-pun-${cat}-${idx}`);
+                if (codeEl && textEl && punEl) {
+                    list[idx] = { code: codeEl.value.trim(), text: textEl.value.trim(), punishment: punEl.value.trim() };
+                }
+            });
+            await persistConfigField({ [`rules.${cat}`]: list });
+            renderRules();
+            toast('Правила раздела сохранены', 'success');
         };
-        window.deleteRule = async (cat, i) => { state.config.rules[cat].splice(i, 1); await persistConfig(); renderManage(); toast('Правило удалено', 'info'); };
+        window.deleteRule = async (cat, i) => {
+            state.config.rules[cat].splice(i, 1);
+            await persistConfigField({ [`rules.${cat}`]: state.config.rules[cat] });
+            renderRules(); renderManage();
+            toast('Правило удалено', 'info');
+        };
         window.addRule = async (cat) => {
             const code = document.getElementById(`rl-new-code-${cat}`).value.trim();
             const text = document.getElementById(`rl-new-text-${cat}`).value.trim();
             const punishment = document.getElementById(`rl-new-pun-${cat}`).value.trim() || '—';
             if (!code || !text) return toast('Укажите номер и текст правила', 'error');
             state.config.rules[cat].push({ code, text, punishment });
-            await persistConfig(); renderManage(); toast('Правило добавлено', 'success');
+            await persistConfigField({ [`rules.${cat}`]: state.config.rules[cat] });
+            renderRules(); renderManage();
+            toast('Правило добавлено', 'success');
         };
 
-        // Действия CMS: Состав
-        window.saveRoster = async (i) => {
-            state.config.staffRoster[i] = {
-                role: document.getElementById(`rst-role-${i}`).value,
-                nick: document.getElementById(`rst-nick-${i}`).value.trim()
-            };
-            await persistConfig(); toast('Сотрудник сохранён', 'success');
+        // Действия CMS: Состав (пакетное сохранение)
+        window.saveRoster = async () => {
+            const list = state.config.staffRoster || [];
+            list.forEach((_, idx) => {
+                const r = document.getElementById(`rst-role-${idx}`);
+                const n = document.getElementById(`rst-nick-${idx}`);
+                if (r && n) list[idx] = { role: r.value, nick: n.value.trim() };
+            });
+            await persistConfigField({ staffRoster: list });
+            renderRoster();
+            toast('Состав сохранён', 'success');
         };
-        window.deleteRoster = async (i) => { state.config.staffRoster.splice(i, 1); await persistConfig(); renderManage(); toast('Сотрудник удалён', 'info'); };
+        window.deleteRoster = async (i) => {
+            state.config.staffRoster.splice(i, 1);
+            await persistConfigField({ staffRoster: state.config.staffRoster });
+            renderRoster(); renderManage();
+            toast('Сотрудник удалён', 'info');
+        };
         window.addRoster = async () => {
             const nick = document.getElementById('rst-new-nick').value.trim();
             if (!nick) return;
             state.config.staffRoster.push({ role: document.getElementById('rst-new-role').value, nick });
-            await persistConfig(); renderManage(); toast('Сотрудник добавлен', 'success');
+            await persistConfigField({ staffRoster: state.config.staffRoster });
+            renderRoster(); renderManage();
+            toast('Сотрудник добавлен', 'success');
         };
 
         // Действия CMS: Аккаунты / Роли
